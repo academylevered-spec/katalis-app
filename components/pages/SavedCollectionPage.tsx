@@ -366,7 +366,7 @@ export function SavedCollectionPage() {
               </div>
               <button
                 type="submit"
-                className="h-10 px-4 rounded-lg bg-promo text-on-primary text-[13px] font-semibold hover:opacity-90"
+                className="h-10 px-4 rounded-lg bg-promo text-on-promo text-[13px] font-semibold hover:opacity-90"
               >
                 Buat Koleksi
               </button>
@@ -499,7 +499,7 @@ function SavedCard({
           <button
             type="button"
             onClick={() => onCopy(primaryLink)}
-            className="flex-1 min-h-9 rounded-lg bg-promo text-on-primary text-[12px] font-semibold hover:opacity-90 transition-opacity"
+            className="flex-1 min-h-9 rounded-lg bg-promo text-on-promo text-[12px] font-semibold hover:opacity-90 transition-opacity"
           >
             {copyLabel}
           </button>

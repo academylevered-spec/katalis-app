@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminRequest } from '@/lib/api-auth';
+import { requireAdminRequestAsync } from '@/lib/api-auth';
 import { checkSlidingWindowRateLimit, getRequestClientIp } from '@/lib/rate-limit';
 import {
-  createCategoryNode,
-  deleteCategoryNode,
-  listCategories,
-  updateCategoryNode,
-} from '@/lib/server-store';
+  createCategoryNodeAsync,
+  deleteCategoryNodeAsync,
+  listCategoriesAsync,
+  updateCategoryNodeAsync,
+} from '@/lib/store-async';
 import type { CategoryStatus } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -38,10 +38,10 @@ function enforceCategoryRateLimit(req: NextRequest, actor: string): NextResponse
 }
 
 export async function GET(req: NextRequest) {
-  const auth = requireAdminRequest(req);
+  const auth = await requireAdminRequestAsync(req);
   if (!auth.ok) return auth.response;
 
-  const { nodes, tree, syncVersion } = listCategories({
+  const { nodes, tree, syncVersion } = await listCategoriesAsync({
     includeHidden: true,
     includePending: true,
   });
@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = requireAdminRequest(req);
+  const auth = await requireAdminRequestAsync(req);
   if (!auth.ok) return auth.response;
 
   const limited = enforceCategoryRateLimit(req, auth.session.identifier || 'admin');
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
       ? rawStatus
       : undefined;
 
-  const res = createCategoryNode({
+  const res = await createCategoryNodeAsync({
     name: typeof body?.name === 'string' ? body.name : '',
     parentId: typeof body?.parentId === 'string' ? body.parentId : null,
     sortOrder: typeof body?.sortOrder === 'number' ? body.sortOrder : undefined,
@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const latest = listCategories({ includeHidden: true, includePending: true });
+  const latest = await listCategoriesAsync({ includeHidden: true, includePending: true });
   return NextResponse.json(
     {
       ok: true,
@@ -109,7 +109,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const auth = requireAdminRequest(req);
+  const auth = await requireAdminRequestAsync(req);
   if (!auth.ok) return auth.response;
 
   const limited = enforceCategoryRateLimit(req, auth.session.identifier || 'admin');
@@ -144,7 +144,7 @@ export async function PATCH(req: NextRequest) {
       ? body.moveDirection
       : undefined;
 
-  const res = updateCategoryNode(id, {
+  const res = await updateCategoryNodeAsync(id, {
     name: typeof body?.name === 'string' ? body.name : undefined,
     sortOrder: typeof body?.sortOrder === 'number' ? body.sortOrder : undefined,
     isActive: typeof body?.isActive === 'boolean' ? body.isActive : undefined,
@@ -160,7 +160,7 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
-  const latest = listCategories({ includeHidden: true, includePending: true });
+  const latest = await listCategoriesAsync({ includeHidden: true, includePending: true });
   return NextResponse.json(
     {
       ok: true,
@@ -174,7 +174,7 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const auth = requireAdminRequest(req);
+  const auth = await requireAdminRequestAsync(req);
   if (!auth.ok) return auth.response;
 
   const limited = enforceCategoryRateLimit(req, auth.session.identifier || 'admin');
@@ -198,7 +198,7 @@ export async function DELETE(req: NextRequest) {
     );
   }
 
-  const res = deleteCategoryNode(id, {
+  const res = await deleteCategoryNodeAsync(id, {
     reassignToReview: Boolean(body?.reassignToReview),
     actor: auth.session.identifier || 'admin',
   });
@@ -210,7 +210,7 @@ export async function DELETE(req: NextRequest) {
     );
   }
 
-  const latest = listCategories({ includeHidden: true, includePending: true });
+  const latest = await listCategoriesAsync({ includeHidden: true, includePending: true });
   return NextResponse.json(
     {
       ok: true,

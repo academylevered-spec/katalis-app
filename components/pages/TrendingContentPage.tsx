@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { TrendingUp } from 'lucide-react';
+import { Search, TrendingUp } from 'lucide-react';
 import { filterAndSortVideos } from '@/lib/research-logic';
 import type { CategoryNode, ContentFilterState } from '@/lib/types';
 import { useWorkspace } from '../WorkspaceProvider';
@@ -473,16 +473,31 @@ export function TrendingContentPage() {
           onChange={(id) => updateFilter('type', id)}
         />
 
-        {/* Pencarian (khusus mobile; di desktop menyatu ke baris chip) */}
+        {/* Pencarian */}
         <div className="flex md:hidden relative items-center">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-on-surface-muted" aria-hidden="true" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Cari caption, creator, atau Product ID"
             placeholder="Cari caption, creator, atau Product ID..."
-            className="w-full h-9 px-3 rounded-lg bg-surface border border-border-subtle text-[13px] text-on-surface placeholder:text-on-surface-muted focus:border-promo focus:outline-none"
+            className="w-full h-9 pl-8 pr-3 rounded-lg bg-surface border border-border-subtle text-[13px] text-on-surface placeholder:text-on-surface-muted focus:border-promo focus:outline-none"
           />
+        </div>
+
+        <div className="hidden md:flex flex-1 max-w-xs lg:max-w-[240px]">
+          <div className="relative w-full">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-on-surface-muted" aria-hidden="true" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Cari caption, creator, atau Product ID"
+              placeholder="Cari caption, creator, atau ID..."
+              className="w-full h-9 pl-8 pr-3 rounded-lg bg-surface border border-border-subtle text-[12px] text-on-surface placeholder:text-on-surface-muted focus:border-promo focus:outline-none"
+            />
+          </div>
         </div>
 
         <FilterChipBar filters={chipFilters} onReset={activeFilterCount > 0 ? resetFilters : undefined} />

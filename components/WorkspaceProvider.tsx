@@ -448,10 +448,18 @@ export function WorkspaceProvider({
     setSaveModalTarget(null);
   }, []);
 
+  const savedItemKeys = useMemo(() => {
+    const set = new Set<string>();
+    for (const item of savedItems) {
+      set.add(`${item.type}:${item.refId}`);
+    }
+    return set;
+  }, [savedItems]);
+
   const isItemSaved = useCallback(
     (type: CollectionItemType, refId: string) =>
-      savedItems.some((item) => item.type === type && item.refId === refId),
-    [savedItems]
+      savedItemKeys.has(`${type}:${refId}`),
+    [savedItemKeys]
   );
 
   const saveItemToCollection = useCallback(
@@ -567,10 +575,21 @@ export function WorkspaceProvider({
     [logHistory]
   );
 
+  const keywordsByProductId = useMemo(() => {
+    const map = new Map<string, KeywordItem[]>();
+    for (const kw of keywords) {
+      if (!kw.productId) continue;
+      const list = map.get(kw.productId);
+      if (list) list.push(kw);
+      else map.set(kw.productId, [kw]);
+    }
+    return map;
+  }, [keywords]);
+
   const getKeywordsByProduct = useCallback(
     (product: ProductItem): KeywordItem[] =>
-      keywords.filter((k) => k.productId === product.id),
-    [keywords]
+      keywordsByProductId.get(product.id) ?? [],
+    [keywordsByProductId]
   );
 
   const value = useMemo<WorkspaceContextValue>(

@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Film,
   ScanSearch,
+  ShoppingBag,
   Star,
   X,
 } from 'lucide-react';
@@ -168,11 +169,7 @@ function ProductDetailModalInner() {
           {/* Chip status */}
           <div>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-promo-container text-promo text-[11px] font-semibold">
-              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
-                <path d="M3 6h18" />
-                <path d="M16 10a4 4 0 0 1-8 0" />
-              </svg>
+              <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Produk Trending TikTok Shop</span>
             </span>
           </div>

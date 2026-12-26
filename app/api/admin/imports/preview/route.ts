@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminRequest } from '@/lib/api-auth';
+import { requireAdminRequestAsync } from '@/lib/api-auth';
 import { IMPORT_LIMITS } from '@/lib/import-parser';
 import { createImportPreviewStaging } from '@/lib/import-service';
+import { ensurePgHydrated } from '@/lib/store-async';
 import type { ImportSectionChoice } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -24,8 +25,9 @@ function normalizeSectionChoice(raw: unknown): ImportSectionChoice {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = requireAdminRequest(req);
+  const auth = await requireAdminRequestAsync(req);
   if (!auth.ok) return auth.response;
+  await ensurePgHydrated();
 
   const contentType = req.headers.get('content-type') ?? '';
   let rawInput: string | Buffer = '';

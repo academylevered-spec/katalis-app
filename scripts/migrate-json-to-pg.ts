@@ -9,10 +9,13 @@ import {
   isPgConfigured,
   seedCategoriesTx,
   upsertCategoriesTx,
+  upsertIdempotencyRecordsTx,
   upsertKeywordsTx,
   upsertMappingProfileTx,
+  upsertProductRequestsTx,
   upsertProductsTx,
   upsertProductViewTx,
+  upsertStoreMetaTx,
   upsertUsersTx,
   upsertVideosTx,
   withPgTransaction,
@@ -112,12 +115,16 @@ export async function runMigrationCli(argv: string[]): Promise<{
   const sourceCounts = {
     categories: state.categories.length,
     users: state.users.length,
+    usersWithSecretKeyEnc: state.users.filter((u) => Boolean(u.secretKeyEnc)).length,
     videos: state.videos.length,
     products: state.products.length,
     keywords: state.keywords.length,
     productViewRecords: Object.keys(state.productViewRecords).length,
+    productRequests: state.productRequests.length,
     mappingProfiles: Object.keys(state.mappingProfiles).length,
     importHistory: state.importHistory.length,
+    syncLogs: state.syncLogs.length,
+    idempotencyRecords: Object.keys(state.idempotencyRecords).length,
   };
 
   let backupPath: string | undefined;
@@ -131,7 +138,7 @@ export async function runMigrationCli(argv: string[]): Promise<{
       ok: true,
       dryRun: true,
       sourceCounts,
-      message: `Dry-run migrasi siap: ${sourceCounts.users} klien, ${sourceCounts.videos} konten, ${sourceCounts.products} produk, ${sourceCounts.keywords} keyword, ${sourceCounts.productViewRecords} product-view.`,
+      message: `Dry-run migrasi siap: ${sourceCounts.users} klien (${sourceCounts.usersWithSecretKeyEnc} dengan secretKeyEnc), ${sourceCounts.videos} konten, ${sourceCounts.products} produk, ${sourceCounts.keywords} keyword, ${sourceCounts.productViewRecords} product-view, ${sourceCounts.productRequests} request produk, ${sourceCounts.importHistory} riwayat impor, ${sourceCounts.syncLogs} log, ${sourceCounts.idempotencyRecords} idempotency.`,
     };
   }
 
@@ -149,7 +156,7 @@ export async function runMigrationCli(argv: string[]): Promise<{
     await ensurePgSchema();
     await withPgTransaction(async (client) => {
       await client.query(
-        'TRUNCATE TABLE users, videos, products, keywords, product_view_records, mapping_profiles, import_history, sync_logs, idempotency_records'
+        'TRUNCATE TABLE users, videos, products, keywords, product_view_records, product_requests, mapping_profiles, import_history, sync_logs, idempotency_records'
       );
     });
     return {
@@ -157,35 +164,45 @@ export async function runMigrationCli(argv: string[]): Promise<{
       dryRun: false,
       sourceCounts,
       backupPath,
-      message: 'Rollback selesai: tabel PostgreSQL telah dibersihkan.',
+      message: 'Rollback selesai: tabel PostgreSQL telah dibersihkan (store_meta & categories dipertahankan).',
     };
   }
 
   await ensurePgSchema();
   await withPgTransaction(async (client) => {
-    await client.query(
-      `INSERT INTO store_meta (id, admin_credential_hash, admin_token_version, sync_version, updated_at)
-       VALUES (1, $1, $2, $3, $4)
-       ON CONFLICT (id) DO UPDATE SET
-         admin_credential_hash = COALESCE(EXCLUDED.admin_credential_hash, store_meta.admin_credential_hash),
-         admin_token_version = GREATEST(store_meta.admin_token_version, EXCLUDED.admin_token_version),
-         sync_version = GREATEST(store_meta.sync_version, EXCLUDED.sync_version),
-         updated_at = NOW()`,
-      [
-        state.adminCredentialHash,
-        state.adminTokenVersion,
-        state.syncVersion,
-        state.updatedAt,
-      ]
+    const existingMetaRes = await client.query<{
+      admin_token_version: number;
+      sync_version: number;
+      settings: Record<string, unknown> | null;
+    }>(
+      'SELECT admin_token_version, sync_version, settings FROM store_meta WHERE id = 1 FOR UPDATE'
     );
+    const existingMeta = existingMetaRes.rows[0];
+    await upsertStoreMetaTx(client, {
+      adminCredentialHash: state.adminCredentialHash,
+      adminTokenVersion: Math.max(
+        Number(existingMeta?.admin_token_version ?? 1),
+        state.adminTokenVersion
+      ),
+      syncVersion: Math.max(Number(existingMeta?.sync_version ?? 1), state.syncVersion),
+      dailyProductRequestLimit: state.settings.dailyProductRequestLimit,
+      settings: {
+        ...(existingMeta?.settings ?? {}),
+        ...state.settings,
+      },
+      updatedAt: new Date().toISOString(),
+      preserveExistingHash: true,
+    });
 
     await seedCategoriesTx(client);
     await upsertCategoriesTx(client, state.categories);
+    const validCategoryIds = new Set(state.categories.map((c) => c.id));
     await upsertUsersTx(client, state.users);
-    await upsertVideosTx(client, state.videos);
-    await upsertProductsTx(client, state.products);
-    await upsertKeywordsTx(client, state.keywords);
+    await upsertVideosTx(client, state.videos, validCategoryIds);
+    await upsertProductsTx(client, state.products, validCategoryIds);
+    await upsertKeywordsTx(client, state.keywords, validCategoryIds);
     await upsertProductViewTx(client, Object.values(state.productViewRecords));
+    await upsertProductRequestsTx(client, state.productRequests);
 
     for (const profile of Object.values(state.mappingProfiles)) {
       await upsertMappingProfileTx(client, profile);
@@ -194,14 +211,7 @@ export async function runMigrationCli(argv: string[]): Promise<{
       await insertImportHistoryTx(client, h);
     }
     await insertSyncLogsTx(client, state.syncLogs);
-
-    for (const [k, rec] of Object.entries(state.idempotencyRecords)) {
-      await client.query(
-        `INSERT INTO idempotency_records (key, action, resource_id, status, created_at)
-         VALUES ($1,$2,$3,$4,$5) ON CONFLICT (key) DO NOTHING`,
-        [k, rec.action, rec.resourceId, rec.status, rec.createdAt]
-      );
-    }
+    await upsertIdempotencyRecordsTx(client, state.idempotencyRecords);
   });
 
   const pgCounts = await getPgRowCounts();

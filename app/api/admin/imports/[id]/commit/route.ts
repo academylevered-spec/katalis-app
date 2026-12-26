@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminRequest } from '@/lib/api-auth';
+import { requireAdminRequestAsync } from '@/lib/api-auth';
 import { commitImportStaging } from '@/lib/import-service';
+import {
+  scheduleThumbnailEnrichmentAsync,
+  withPgStoreWrite,
+} from '@/lib/store-async';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +16,7 @@ export async function POST(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = requireAdminRequest(req);
+  const auth = await requireAdminRequestAsync(req);
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
@@ -43,16 +47,23 @@ export async function POST(
       ? body.idempotencyKey.trim()
       : undefined);
 
-  const result = commitImportStaging(id, {
-    revision: body.revision,
-    selectedRowIds,
-    idempotencyKey,
-    actor: auth.session.identifier || 'admin',
-    saveMappingProfile: Boolean(body?.saveMappingProfile),
-    simulateFailureAfterStage:
-      process.env.NODE_ENV !== 'production' &&
-      Boolean(body?.simulateFailureAfterStage),
-  });
+  const result = await withPgStoreWrite(() =>
+    commitImportStaging(id, {
+      revision: body.revision as number,
+      selectedRowIds,
+      idempotencyKey,
+      actor: auth.session.identifier || 'admin',
+      saveMappingProfile: Boolean(body?.saveMappingProfile),
+      simulateFailureAfterStage:
+        process.env.NODE_ENV !== 'production' &&
+        Boolean(body?.simulateFailureAfterStage),
+      skipThumbnailEnrichment: true,
+    })
+  );
+
+  if (result.ok) {
+    scheduleThumbnailEnrichmentAsync();
+  }
 
   if (!result.ok) {
     return NextResponse.json(

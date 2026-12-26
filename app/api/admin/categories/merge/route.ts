@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminRequest } from '@/lib/api-auth';
+import { requireAdminRequestAsync } from '@/lib/api-auth';
 import { checkSlidingWindowRateLimit, getRequestClientIp } from '@/lib/rate-limit';
-import { listCategories, mergeCategoryNodes } from '@/lib/server-store';
+import { listCategoriesAsync, mergeCategoryNodesAsync } from '@/lib/store-async';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +10,7 @@ const NO_STORE_HEADERS = {
 };
 
 export async function POST(req: NextRequest) {
-  const auth = requireAdminRequest(req);
+  const auth = await requireAdminRequestAsync(req);
   if (!auth.ok) return auth.response;
 
   const ip = getRequestClientIp(req);
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const res = mergeCategoryNodes({
+  const res = await mergeCategoryNodesAsync({
     sourceId,
     targetId,
     actor: auth.session.identifier || 'admin',
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const latest = listCategories({ includeHidden: true, includePending: true });
+  const latest = await listCategoriesAsync({ includeHidden: true, includePending: true });
   return NextResponse.json(
     {
       ok: true,

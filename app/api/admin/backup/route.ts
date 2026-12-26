@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminRequest } from '@/lib/api-auth';
-import { createStoreBackup } from '@/lib/server-store';
+import { requireAdminRequestAsync } from '@/lib/api-auth';
+import { createStoreBackupAsync } from '@/lib/store-async';
 
 export const dynamic = 'force-dynamic';
 
 /** GET: unduh snapshot backup JSON seluruh store (Admin Studio). */
 export async function GET(req: NextRequest) {
-  const auth = requireAdminRequest(req);
+  const auth = await requireAdminRequestAsync(req);
   if (!auth.ok) return auth.response;
 
-  const backup = createStoreBackup();
+  const backup = await createStoreBackupAsync();
   const filename = `larisdata-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
 
   return new NextResponse(JSON.stringify(backup, null, 2), {

@@ -1,13 +1,16 @@
 import { NextRequest } from 'next/server';
-import { authenticateRequest } from '@/lib/api-auth';
-import { subscribePgSync } from '@/lib/pg-store';
+import { authenticateRequestAsync } from '@/lib/api-auth';
+import { getPgStoreMeta, isPgConfigured, subscribePgSync } from '@/lib/pg-store';
 import {
   getSyncBus,
   getWorkspaceSnapshot,
-  validateActiveAdminSession,
-  validateActiveMemberSession,
   type SyncBusEvent,
 } from '@/lib/server-store';
+import {
+  ensurePgHydrated,
+  validateActiveAdminSessionAsync,
+  validateActiveMemberSessionAsync,
+} from '@/lib/store-async';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -15,8 +18,10 @@ export const runtime = 'nodejs';
 const HEARTBEAT_MS = 25_000;
 
 export async function GET(req: NextRequest) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequestAsync(req);
   if (!auth.ok) return auth.response;
+
+  await ensurePgHydrated();
 
   const encoder = new TextEncoder();
   const userId = auth.session.id;
@@ -38,12 +43,34 @@ export async function GET(req: NextRequest) {
         }
       };
 
-      const snap = getWorkspaceSnapshot();
-      let lastObservedSyncVersion = snap.syncVersion;
-      sendEvent('connected', {
-        syncVersion: snap.syncVersion,
-        updatedAt: snap.updatedAt,
-      });
+      const initialMeta = isPgConfigured()
+        ? null
+        : getWorkspaceSnapshot();
+      let lastObservedSyncVersion = initialMeta?.syncVersion ?? 0;
+
+      if (initialMeta) {
+        sendEvent('connected', {
+          syncVersion: initialMeta.syncVersion,
+          updatedAt: initialMeta.updatedAt,
+        });
+      } else {
+        void getPgStoreMeta()
+          .then((meta) => {
+            lastObservedSyncVersion = meta.syncVersion;
+            sendEvent('connected', {
+              syncVersion: meta.syncVersion,
+              updatedAt: meta.updatedAt,
+            });
+          })
+          .catch(() => {
+            const snap = getWorkspaceSnapshot();
+            lastObservedSyncVersion = snap.syncVersion;
+            sendEvent('connected', {
+              syncVersion: snap.syncVersion,
+              updatedAt: snap.updatedAt,
+            });
+          });
+      }
 
       const onSync = (event: SyncBusEvent) => {
         if (event.syncVersion > lastObservedSyncVersion) {
@@ -97,11 +124,33 @@ export async function GET(req: NextRequest) {
       let unsubscribePg: (() => void) | null = null;
       void subscribePgSync((payload) => {
         const type = payload.type;
+        const syncVer = Number(payload.syncVersion ?? 0);
+        if (syncVer > lastObservedSyncVersion) {
+          lastObservedSyncVersion = syncVer;
+        }
+        if (type === 'session_invalidated' && role === 'member' && payload.userId === userId) {
+          sendEvent('session_invalidated', {
+            reason: 'Akses akun Anda telah diubah atau Secret Key diganti oleh Admin.',
+          });
+          return;
+        }
+        if (type === 'request_updated') {
+          if (role !== 'admin' && payload.userId && payload.userId !== userId) return;
+          sendEvent('request_updated', {
+            type: 'request_updated',
+            scope: 'requests',
+            syncVersion: syncVer,
+            ids: Array.isArray(payload.ids) ? payload.ids.map(String) : [],
+            timestamp: String(payload.timestamp ?? new Date().toISOString()),
+          });
+          return;
+        }
         if (type === 'catalog_updated' || type === 'admin_updated') {
+          if (type === 'admin_updated' && role !== 'admin') return;
           sendEvent(String(type), {
             type,
             scope: typeof payload.scope === 'string' ? payload.scope : 'all',
-            syncVersion: Number(payload.syncVersion ?? 0),
+            syncVersion: syncVer,
             ids: Array.isArray(payload.ids) ? payload.ids.map(String) : [],
             timestamp: String(payload.timestamp ?? new Date().toISOString()),
           });
@@ -111,42 +160,55 @@ export async function GET(req: NextRequest) {
           unsubscribePg = unsub;
         })
         .catch(() => {
-          // Langganan cross-instance bersifat best-effort; SSE lokal dan
-          // polling fallback tetap berjalan tanpa Postgres.
           unsubscribePg = null;
         });
 
       const crossInstanceCheck = setInterval(() => {
-        try {
-          if (role === 'member') {
-            const check = validateActiveMemberSession(userId, tokenVersion);
-            if (!check.valid) {
-              sendEvent('session_invalidated', { reason: check.reason });
-              cleanupFn?.();
-              return;
+        void (async () => {
+          try {
+            if (role === 'member') {
+              const check = await validateActiveMemberSessionAsync(userId, tokenVersion);
+              if (!check.valid) {
+                sendEvent('session_invalidated', { reason: check.reason });
+                cleanupFn?.();
+                return;
+              }
+            } else if (role === 'admin') {
+              const check = await validateActiveAdminSessionAsync(tokenVersion);
+              if (!check.valid) {
+                sendEvent('session_invalidated', { reason: check.reason });
+                cleanupFn?.();
+                return;
+              }
             }
-          } else if (role === 'admin') {
-            const check = validateActiveAdminSession(tokenVersion);
-            if (!check.valid) {
-              sendEvent('session_invalidated', { reason: check.reason });
-              cleanupFn?.();
-              return;
-            }
-          }
 
-          const latest = getWorkspaceSnapshot();
-          if (latest.syncVersion > lastObservedSyncVersion) {
-            lastObservedSyncVersion = latest.syncVersion;
-            sendEvent('catalog_updated', {
-              type: 'catalog_updated',
-              scope: 'all',
-              syncVersion: latest.syncVersion,
-              timestamp: latest.updatedAt,
-            });
+            if (isPgConfigured()) {
+              const meta = await getPgStoreMeta();
+              if (meta.syncVersion > lastObservedSyncVersion) {
+                lastObservedSyncVersion = meta.syncVersion;
+                sendEvent('catalog_updated', {
+                  type: 'catalog_updated',
+                  scope: 'all',
+                  syncVersion: meta.syncVersion,
+                  timestamp: meta.updatedAt,
+                });
+              }
+            } else {
+              const latest = getWorkspaceSnapshot();
+              if (latest.syncVersion > lastObservedSyncVersion) {
+                lastObservedSyncVersion = latest.syncVersion;
+                sendEvent('catalog_updated', {
+                  type: 'catalog_updated',
+                  scope: 'all',
+                  syncVersion: latest.syncVersion,
+                  timestamp: latest.updatedAt,
+                });
+              }
+            }
+          } catch {
+            // Ignore transient poll errors
           }
-        } catch {
-          // Ignore transient poll errors
-        }
+        })();
       }, 2_500);
 
       const keepAlive = setInterval(() => {

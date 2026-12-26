@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { computeRemainingDays, signSessionToken } from '@/lib/auth';
 import { checkSlidingWindowRateLimit, getRequestClientIp } from '@/lib/rate-limit';
-import { authenticateUnifiedIdentifier } from '@/lib/server-store';
+import { authenticateUnifiedIdentifierAsync } from '@/lib/store-async';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,13 +47,7 @@ export async function POST(req: NextRequest) {
   const secretKey =
     typeof body?.secretKey === 'string' ? body.secretKey : undefined;
 
-  const result = authenticateUnifiedIdentifier(
-    identifier,
-    undefined,
-    undefined,
-    Date.now(),
-    { secretKey }
-  );
+  const result = await authenticateUnifiedIdentifierAsync(identifier, { secretKey });
 
   if (!result.ok) {
     return NextResponse.json(

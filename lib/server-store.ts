@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
@@ -56,7 +57,7 @@ import {
   fetchOEmbedThumbnail,
   runWithConcurrency,
 } from './thumbnails';
-import { notifyPgSync } from './pg-store';
+import { isPgConfigured, notifyPgSync } from './pg-store';
 import { openSecret, sealSecret } from './key-vault';
 import { getThumbnailStorage } from './thumbnails';
 
@@ -104,12 +105,62 @@ const DEFAULT_STORE_PATH = path.resolve(
   'katalis-store.json'
 );
 
+export interface PgTxContext {
+  draft: PersistedStoreState;
+  dirty: boolean;
+  events: SyncBusEvent[];
+}
+
 declare global {
   var __katalisStoreCache: PersistedStoreState | undefined;
   var __katalisStorePath: string | undefined;
   var __katalisStoreMtimeMs: number | undefined;
+  var __katalisPgLoadedSyncVersion: number | undefined;
+  var __katalisPgLoadedAdminTv: number | undefined;
   var __katalisSyncBus: EventEmitter | undefined;
   var __katalisStagingStore: Map<string, ImportBatchStaging> | undefined;
+  var __katalisPgTxAls: AsyncLocalStorage<PgTxContext> | undefined;
+}
+
+export function getPgTxAls(): AsyncLocalStorage<PgTxContext> {
+  if (!globalThis.__katalisPgTxAls) {
+    globalThis.__katalisPgTxAls = new AsyncLocalStorage<PgTxContext>();
+  }
+  return globalThis.__katalisPgTxAls;
+}
+
+export function setHydratedPgState(state: PersistedStoreState): void {
+  globalThis.__katalisStoreCache = state;
+  globalThis.__katalisStorePath = DEFAULT_STORE_PATH;
+  globalThis.__katalisStoreMtimeMs = undefined;
+  globalThis.__katalisPgLoadedSyncVersion = state.syncVersion;
+  globalThis.__katalisPgLoadedAdminTv = state.adminTokenVersion;
+}
+
+export function getHydratedPgMeta(): {
+  hasCache: boolean;
+  syncVersion: number;
+  adminTokenVersion: number;
+} {
+  return {
+    hasCache:
+      Boolean(globalThis.__katalisStoreCache) &&
+      globalThis.__katalisStorePath === DEFAULT_STORE_PATH,
+    syncVersion: globalThis.__katalisPgLoadedSyncVersion ?? -1,
+    adminTokenVersion: globalThis.__katalisPgLoadedAdminTv ?? -1,
+  };
+}
+
+export function buildSeedStoreState(): PersistedStoreState {
+  return buildSeedState();
+}
+
+export function runSeedAndMigrateOnState(state: PersistedStoreState): boolean {
+  return ensureCategoriesSeededAndMigrated(state);
+}
+
+export function getDefaultStorePath(): string {
+  return DEFAULT_STORE_PATH;
 }
 
 export function isProductionRuntime(): boolean {
@@ -260,6 +311,17 @@ function buildSeedState(): PersistedStoreState {
 }
 
 function writeStoreAtomic(state: PersistedStoreState, storePath: string): void {
+  const tx = getPgTxAls().getStore();
+  if (tx && storePath === DEFAULT_STORE_PATH) {
+    tx.dirty = true;
+    return;
+  }
+  if (isPgConfigured() && storePath === DEFAULT_STORE_PATH) {
+    // Jangan tulis ke file JSON saat PostgreSQL aktif; pemanggil wajib memakai transaksi PG.
+    throw new Error(
+      'Penulisan langsung ke file JSON dinonaktifkan saat DATABASE_URL (PostgreSQL) aktif.'
+    );
+  }
   const dir = path.dirname(storePath);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -276,6 +338,24 @@ function writeStoreAtomic(state: PersistedStoreState, storePath: string): void {
 
 export function getStoreState(storePath = DEFAULT_STORE_PATH): PersistedStoreState {
   assertStoreConfigurationReady(storePath);
+
+  if (storePath === DEFAULT_STORE_PATH) {
+    const tx = getPgTxAls().getStore();
+    if (tx) {
+      return tx.draft;
+    }
+    if (isPgConfigured()) {
+      if (
+        globalThis.__katalisStoreCache &&
+        globalThis.__katalisStorePath === DEFAULT_STORE_PATH
+      ) {
+        return globalThis.__katalisStoreCache;
+      }
+      throw new Error(
+        'Store PostgreSQL belum dihidrasi. Panggil ensurePgHydrated() sebelum membaca data.'
+      );
+    }
+  }
 
   if (
     globalThis.__katalisStoreCache &&
@@ -403,6 +483,18 @@ function saveAndEmit(
   state.syncVersion += 1;
   state.updatedAt = new Date().toISOString();
   pruneIdempotency(state);
+
+  const tx = getPgTxAls().getStore();
+  if (tx && storePath === DEFAULT_STORE_PATH) {
+    tx.dirty = true;
+    tx.events.push({
+      ...event,
+      syncVersion: state.syncVersion,
+      timestamp: state.updatedAt,
+    });
+    return;
+  }
+
   writeStoreAtomic(state, storePath);
 
   const payload = {
@@ -483,6 +575,8 @@ export function claimInitialAdminSecret(
   const state = getStoreState(storePath);
   state.adminCredentialHash = hashSecret(strength.canonical);
   state.adminTokenVersion = (state.adminTokenVersion ?? 1) + 1;
+  state.syncVersion += 1;
+  state.updatedAt = new Date().toISOString();
   writeStoreAtomic(state, storePath);
   return { ok: true, adminTokenVersion: state.adminTokenVersion };
 }
@@ -561,6 +655,8 @@ export function rotateAdminSecretKey(
     count: 1,
     engine: 'typescript',
   });
+  state.syncVersion += 1;
+  state.updatedAt = new Date().toISOString();
   writeStoreAtomic(state, storePath);
 
   return {
@@ -3818,31 +3914,46 @@ export function restoreStoreBackup(
     updatedAt: new Date().toISOString(),
   };
 
-  // Salinan cadangan otomatis sebelum menimpa (safety-net restore).
-  try {
-    const backupDir = path.join(path.dirname(storePath), 'restore-backups');
-    if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true, mode: 0o700 });
-    const autoBackup = path.join(
-      backupDir,
-      `pre-restore-${Date.now()}.json`
-    );
-    fs.writeFileSync(autoBackup, JSON.stringify(current, null, 2), { mode: 0o600 });
-  } catch {
-    // Cadangan best-effort; restore tetap berlanjut.
+  // Salinan cadangan otomatis sebelum menimpa (safety-net restore, hanya mode JSON lokal).
+  const tx = getPgTxAls().getStore();
+  if (!tx && !isPgConfigured()) {
+    try {
+      const backupDir = path.join(path.dirname(storePath), 'restore-backups');
+      if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true, mode: 0o700 });
+      const autoBackup = path.join(
+        backupDir,
+        `pre-restore-${Date.now()}.json`
+      );
+      fs.writeFileSync(autoBackup, JSON.stringify(current, null, 2), { mode: 0o600 });
+    } catch {
+      // Cadangan best-effort; restore tetap berlanjut.
+    }
   }
 
-  writeStoreAtomic(next, storePath);
-  globalThis.__katalisStoreCache = next;
-  globalThis.__katalisStorePath = storePath;
+  if (tx && storePath === DEFAULT_STORE_PATH) {
+    tx.draft = next;
+    tx.dirty = true;
+    tx.events.push({
+      type: 'catalog_updated',
+      syncVersion: next.syncVersion,
+      section: 'bulk-import',
+      scope: 'all',
+      timestamp: next.updatedAt,
+    });
+  } else {
+    writeStoreAtomic(next, storePath);
+    globalThis.__katalisStoreCache = next;
+    globalThis.__katalisStorePath = storePath;
 
-  // Umumkan perubahan ke semua klien SSE.
-  getSyncBus().emit('sync', {
-    type: 'catalog_updated',
-    syncVersion: next.syncVersion,
-    section: 'bulk-import',
-    scope: 'all',
-    timestamp: next.updatedAt,
-  } as SyncBusEvent);
+    // Umumkan perubahan ke semua klien SSE.
+    getSyncBus().emit('sync', {
+      type: 'catalog_updated',
+      syncVersion: next.syncVersion,
+      section: 'bulk-import',
+      scope: 'all',
+      timestamp: next.updatedAt,
+    } as SyncBusEvent);
+  }
 
   return {
     ok: true,

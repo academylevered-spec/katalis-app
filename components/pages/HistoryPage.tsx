@@ -38,10 +38,12 @@ export function HistoryPage() {
   const [activeTab, setActiveTab] = useState<HistoryTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7d'>('all');
+  const [filterRefMs, setFilterRefMs] = useState<number>(() => Date.now());
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const today = new Date(filterRefMs).toISOString().slice(0, 10);
     return historyEntries.filter((entry) => {
       if (activeTab !== 'all' && entry.activityType !== activeTab) return false;
       if (q) {
@@ -53,20 +55,17 @@ export function HistoryPage() {
 
       if (dateFilter === 'today') {
         const entryDate = entry.timestamp.slice(0, 10);
-        if (entryDate !== '2026-12-15' && entryDate !== new Date().toISOString().slice(0, 10)) {
+        if (entryDate !== today) {
           return false;
         }
       } else if (dateFilter === '7d') {
-        const diff =
-          (new Date('2026-12-15T23:59:59').getTime() -
-            new Date(entry.timestamp).getTime()) /
-          86_400_000;
+        const diff = (filterRefMs - new Date(entry.timestamp).getTime()) / 86_400_000;
         if (diff > 7) return false;
       }
 
       return true;
     });
-  }, [historyEntries, activeTab, searchQuery, dateFilter]);
+  }, [historyEntries, activeTab, searchQuery, dateFilter, filterRefMs]);
 
   const groupedByDate = useMemo(() => {
     const map = new Map<string, HistoryEntry[]>();
@@ -134,7 +133,7 @@ export function HistoryPage() {
               { id: 'viewed_product', label: 'Produk Dilihat' },
               { id: 'viewed_video', label: 'Video Dilihat' },
               { id: 'product_search', label: 'Pencarian Produk' },
-              { id: 'keyword_research', label: 'Keyword Research' },
+              { id: 'keyword_research', label: 'Riset Keyword' },
             ] as const
           ).map((tab) => (
             <button
@@ -168,9 +167,10 @@ export function HistoryPage() {
           <select
             aria-label="Filter riwayat berdasarkan tanggal"
             value={dateFilter}
-            onChange={(e) =>
-              setDateFilter(e.target.value as 'all' | 'today' | '7d')
-            }
+            onChange={(e) => {
+              setDateFilter(e.target.value as 'all' | 'today' | '7d');
+              setFilterRefMs(Date.now());
+            }}
             className="rounded-lg border border-border-subtle bg-canvas px-2.5 py-1.5 text-xs text-on-canvas focus:border-promo focus:outline-none"
           >
             <option value="all">Semua Waktu</option>
@@ -257,7 +257,7 @@ export function HistoryPage() {
                         <button
                           type="button"
                           onClick={() => handleReopen(entry)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-canvas border border-border-subtle px-3 py-1.5 text-xs font-medium text-on-canvas hover:bg-white hover:text-on-primary hover:border-transparent transition-colors"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-canvas border border-border-subtle px-3 py-1.5 text-xs font-medium text-on-canvas hover:bg-primary hover:text-on-primary hover:border-transparent transition-colors"
                         >
                           <RotateCcw className="h-3 w-3" />
                           <span>Buka Lagi</span>
@@ -283,7 +283,7 @@ export function HistoryPage() {
                                 productId: product.id,
                               })
                             }
-                            aria-label={`Save ${entry.title} to collection`}
+                            aria-label={`Simpan ${entry.title} ke koleksi`}
                             title="Simpan ke Koleksi"
                             className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-canvas text-on-surface-muted hover:text-on-canvas hover:bg-surface-elevated"
                           >
@@ -294,7 +294,7 @@ export function HistoryPage() {
                         <button
                           type="button"
                           onClick={() => deleteHistoryEntry(entry.id)}
-                          aria-label={`Delete history item ${entry.title}`}
+                          aria-label={`Hapus riwayat ${entry.title}`}
                           title="Hapus"
                           className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-canvas text-on-surface-muted hover:text-error hover:bg-surface-elevated"
                         >
@@ -332,7 +332,7 @@ export function HistoryPage() {
               <button
                 type="button"
                 onClick={() => setConfirmClearOpen(false)}
-                aria-label="Close Bersihkan Riwayat modal"
+                aria-label="Tutup dialog bersihkan riwayat"
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-on-surface-muted hover:bg-surface-elevated hover:text-on-canvas"
               >
                 <X className="h-4 w-4" />
@@ -340,8 +340,7 @@ export function HistoryPage() {
             </div>
             <div className="p-5 space-y-4">
               <p className="text-xs leading-relaxed text-on-surface-muted">
-                This will remove all {historyEntries.length} activity entries from
-                your workspace history. Saved collections will remain intact.
+                Tindakan ini akan menghapus seluruh {historyEntries.length} catatan aktivitas dari riwayat workspace Anda. Koleksi tersimpan tetap aman.
               </p>
               <div className="flex items-center justify-end gap-2">
                 <button
@@ -349,7 +348,7 @@ export function HistoryPage() {
                   onClick={() => setConfirmClearOpen(false)}
                   className="rounded-lg border border-border-subtle bg-canvas px-4 py-2 text-xs font-medium text-on-canvas hover:bg-surface-elevated"
                 >
-                  Cancel
+                  Batal
                 </button>
                 <button
                   type="button"
@@ -357,7 +356,7 @@ export function HistoryPage() {
                     clearAllHistory();
                     setConfirmClearOpen(false);
                   }}
-                  className="rounded-lg bg-error px-4 py-2 text-xs font-semibold text-on-canvas hover:bg-error/90"
+                  className="rounded-lg bg-error px-4 py-2 text-xs font-semibold text-on-error hover:opacity-90"
                 >
                   Bersihkan Riwayat
                 </button>

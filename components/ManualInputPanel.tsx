@@ -714,7 +714,7 @@ export function ManualInputPanel({
           <button
             type="button"
             onClick={onOpenBulkImport}
-            className="rounded-lg bg-promo px-3 py-1.5 text-[11px] font-semibold text-on-primary hover:bg-promo whitespace-nowrap"
+            className="rounded-lg bg-promo px-3 py-1.5 text-[11px] font-semibold text-on-promo hover:opacity-90 whitespace-nowrap"
           >
             Buka Impor Massal
           </button>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminRequest } from '@/lib/api-auth';
-import { listAdminProductRequests } from '@/lib/server-store';
+import { requireAdminRequestAsync } from '@/lib/api-auth';
+import { listAdminProductRequestsAsync } from '@/lib/store-async';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -8,14 +8,24 @@ export const runtime = 'nodejs';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function GET(req: NextRequest) {
-  const auth = requireAdminRequest(req);
+  const auth = await requireAdminRequestAsync(req);
   if (!auth.ok) return auth.response;
 
   const { searchParams } = new URL(req.url);
   const status = searchParams.get('status') ?? 'all';
   const sort = searchParams.get('sort') ?? 'newest';
+  const rawPage = searchParams.get('page');
+  const rawPageSize = searchParams.get('pageSize');
+  const page = rawPage ? Number(rawPage) : undefined;
+  const pageSize = rawPageSize ? Number(rawPageSize) : undefined;
 
-  let requests = listAdminProductRequests();
+  const { requests: pagedRequests, total, allRequests } = await listAdminProductRequestsAsync({
+    page: page && Number.isFinite(page) ? page : undefined,
+    pageSize: pageSize && Number.isFinite(pageSize) ? pageSize : undefined,
+    status,
+  });
+
+  let requests = pagedRequests;
   if (status !== 'all') {
     requests = requests.filter((r) => r.status === status);
   }
@@ -29,11 +39,12 @@ export async function GET(req: NextRequest) {
     {
       ok: true,
       requests,
+      total,
       counts: {
-        pending: requests.filter((r) => r.status === 'pending').length,
-        processing: requests.filter((r) => r.status === 'processing').length,
-        available: requests.filter((r) => r.status === 'available').length,
-        rejected: requests.filter((r) => r.status === 'rejected').length,
+        pending: allRequests.filter((r) => r.status === 'pending').length,
+        processing: allRequests.filter((r) => r.status === 'processing').length,
+        available: allRequests.filter((r) => r.status === 'available').length,
+        rejected: allRequests.filter((r) => r.status === 'rejected').length,
       },
     },
     { headers: NO_STORE }

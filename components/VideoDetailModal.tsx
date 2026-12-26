@@ -290,7 +290,7 @@ function VideoDetailModalInner() {
                   <button
                     type="button"
                     onClick={() => copy(links.productUrl)}
-                    className="inline-flex items-center justify-center gap-1.5 min-h-9 px-3 rounded-lg bg-promo text-on-primary text-[12px] font-semibold hover:opacity-90 transition-opacity duration-150"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-9 px-3 rounded-lg bg-promo text-on-promo text-[12px] font-semibold hover:opacity-90 transition-opacity duration-150"
                   >
                     <span>Salin Link TikTokShop</span>
                   </button>
@@ -299,7 +299,7 @@ function VideoDetailModalInner() {
                     <button
                       type="button"
                       onClick={() => copy(links.productId)}
-                      className="inline-flex items-center justify-center gap-1.5 min-h-9 px-3 rounded-lg bg-promo text-on-primary text-[12px] font-semibold hover:opacity-90 transition-opacity duration-150"
+                      className="inline-flex items-center justify-center gap-1.5 min-h-9 px-3 rounded-lg bg-promo text-on-promo text-[12px] font-semibold hover:opacity-90 transition-opacity duration-150"
                     >
                       <span>Salin ID Produk</span>
                     </button>

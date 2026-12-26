@@ -1,5 +1,7 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import {
@@ -23,9 +25,14 @@ import {
   Wrench,
   Zap,
 } from 'lucide-react';
-import { CatalystGlobeCanvas } from './CatalystGlobeCanvas';
 import { LarisDataLogo } from './LarisDataLogo';
 import { ThemeToggle } from './ThemeToggle';
+
+// three.js berat: dimuat setelah halaman tampil.
+const CatalystGlobeCanvas = dynamic(
+  () => import('./CatalystGlobeCanvas').then((m) => m.CatalystGlobeCanvas),
+  { ssr: false }
+);
 import type { SessionUser } from '@/lib/types';
 
 interface FrontLoginLandingProps {

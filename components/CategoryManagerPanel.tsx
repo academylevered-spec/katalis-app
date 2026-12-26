@@ -370,7 +370,7 @@ export function CategoryManagerPanel({
             <button
               type="submit"
               disabled={creatingMain || newMainName.trim().length < 2}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-promo px-3.5 py-2 text-xs font-semibold text-on-primary hover:bg-promo disabled:opacity-50 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-promo px-3.5 py-2 text-xs font-semibold text-on-promo hover:opacity-90 disabled:opacity-50 whitespace-nowrap"
             >
               {creatingMain ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminRequest } from '@/lib/api-auth';
-import { deleteUser, updateUser } from '@/lib/server-store';
+import { requireAdminRequestAsync } from '@/lib/api-auth';
+import { deleteUserAsync, updateUserAsync } from '@/lib/store-async';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +12,7 @@ export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = requireAdminRequest(req);
+  const auth = await requireAdminRequestAsync(req);
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
@@ -26,7 +26,7 @@ export async function PATCH(
     );
   }
 
-  const result = updateUser(id, {
+  const result = await updateUserAsync(id, {
     name: typeof body?.name === 'string' ? body.name : undefined,
     email: typeof body?.email === 'string' ? body.email : undefined,
     phone: typeof body?.phone === 'string' ? body.phone : undefined,
@@ -68,11 +68,11 @@ export async function DELETE(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = requireAdminRequest(req);
+  const auth = await requireAdminRequestAsync(req);
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
-  const result = deleteUser(id, undefined, auth.session.identifier || 'admin');
+  const result = await deleteUserAsync(id, auth.session.identifier || 'admin');
   if (!result.ok) {
     return NextResponse.json(
       { ok: false, error: result.error },

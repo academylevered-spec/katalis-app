@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticateRequest } from '@/lib/api-auth';
+import { authenticateRequestAsync } from '@/lib/api-auth';
 import {
-  countUserRequestsToday,
-  createProductRequest,
-  listMyProductRequests,
-} from '@/lib/server-store';
+  countUserRequestsTodayAsync,
+  createProductRequestAsync,
+  listMyProductRequestsAsync,
+} from '@/lib/store-async';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -12,7 +12,7 @@ export const runtime = 'nodejs';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function GET(req: NextRequest) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequestAsync(req);
   if (!auth.ok) return auth.response;
   if (auth.session.role !== 'member') {
     return NextResponse.json(
@@ -21,8 +21,10 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const requests = listMyProductRequests(auth.session.id);
-  const quota = countUserRequestsToday(auth.session.id);
+  const [requests, quota] = await Promise.all([
+    listMyProductRequestsAsync(auth.session.id),
+    countUserRequestsTodayAsync(auth.session.id),
+  ]);
   return NextResponse.json(
     {
       ok: true,
@@ -39,7 +41,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequestAsync(req);
   if (!auth.ok) return auth.response;
   if (auth.session.role !== 'member') {
     return NextResponse.json(
@@ -59,7 +61,7 @@ export async function POST(req: NextRequest) {
   }
 
   const productId = String(body?.productId ?? body?.productUrl ?? '').trim();
-  const result = createProductRequest({
+  const result = await createProductRequestAsync({
     userId: auth.session.id,
     productId,
     productUrlRaw: String(body?.productUrl ?? productId ?? '').slice(0, 500),
@@ -80,6 +82,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const fallbackQuota =
+    result.remaining === undefined || result.limit === undefined || !result.resetAt
+      ? await countUserRequestsTodayAsync(auth.session.id)
+      : null;
+
   return NextResponse.json(
     {
       ok: true,
@@ -87,9 +94,9 @@ export async function POST(req: NextRequest) {
       request: result.request ?? null,
       remaining:
         result.remaining ??
-        Math.max(0, countUserRequestsToday(auth.session.id).limit - countUserRequestsToday(auth.session.id).used),
-      limit: result.limit ?? countUserRequestsToday(auth.session.id).limit,
-      resetAt: result.resetAt ?? countUserRequestsToday(auth.session.id).resetAt,
+        Math.max(0, (fallbackQuota?.limit ?? 10) - (fallbackQuota?.used ?? 0)),
+      limit: result.limit ?? fallbackQuota?.limit ?? 10,
+      resetAt: result.resetAt ?? fallbackQuota?.resetAt,
     },
     { status: result.status, headers: NO_STORE }
   );

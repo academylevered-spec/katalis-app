@@ -1,18 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticateRequest } from '@/lib/api-auth';
+import { authenticateRequestAsync } from '@/lib/api-auth';
 import { fetchProductViewLive } from '@/lib/product-fetcher';
 import { parseProductInput } from '@/lib/product-view-service';
+import { buildFallbackProductViewData } from '@/lib/server-store';
 import {
-  buildFallbackProductViewData,
-  getAdminProductView,
-  getProductViewEntry,
-  saveProductViewEntryFromLive,
-} from '@/lib/server-store';
+  getProductViewLookupAsync,
+  saveProductViewEntryFromLiveAsync,
+} from '@/lib/store-async';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
-  const auth = authenticateRequest(req);
+  const auth = await authenticateRequestAsync(req);
   if (!auth.ok) return auth.response;
 
   let body: unknown;
@@ -57,23 +56,22 @@ export async function POST(req: NextRequest) {
   }
 
   const parsedInput = parseProductInput(query);
-  const directStoredEntry = parsedInput.productId
-    ? getProductViewEntry(parsedInput.productId)
-    : null;
+  const lookup = parsedInput.productId
+    ? await getProductViewLookupAsync(parsedInput.productId)
+    : { direct: null, adminView: null };
 
   // Data yang diinput Admin langsung tampil, tanpa menunggu fetch marketplace.
-  const adminView = parsedInput.productId ? getAdminProductView(parsedInput.productId) : null;
-  if (adminView) {
-    return NextResponse.json({ ok: true, ...adminView });
+  if (lookup.adminView) {
+    return NextResponse.json({ ok: true, ...lookup.adminView });
   }
 
   const result = await fetchProductViewLive(query);
   if (!result.ok) {
-    if (directStoredEntry) {
+    if (lookup.direct) {
       return NextResponse.json({
         ok: true,
-        data: buildFallbackProductViewData(directStoredEntry),
-        campaignInsight: directStoredEntry.campaign,
+        data: buildFallbackProductViewData(lookup.direct),
+        campaignInsight: lookup.direct.campaign,
       });
     }
     return NextResponse.json(
@@ -86,12 +84,12 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Simpan hasil fetch live ke katalog agar tampilan berikutnya instan dan
-  // data tetap tersedia saat marketplace memicu security check. Tidak fatal.
-  saveProductViewEntryFromLive(result.data);
+  // Simpan hasil fetch live ke PostgreSQL/store agar tampilan berikutnya instan dan
+  // data tetap tersedia saat marketplace memicu security check.
+  await saveProductViewEntryFromLiveAsync(result.data).catch(() => {});
 
-  const storedEntry = getProductViewEntry(result.data.productId);
-  const campaignInsight = storedEntry?.campaign ?? null;
+  const storedLookup = await getProductViewLookupAsync(result.data.productId);
+  const campaignInsight = storedLookup.direct?.campaign ?? null;
 
   return NextResponse.json({
     ok: true,

@@ -1,50 +1,23 @@
-# Katalis
+# LarisData
 
-Platform riset TikTok Affiliate: konten trending, produk, volume kata kunci, Product View, dan dashboard Admin untuk manajemen klien.
-
-Dibangun dengan Next.js 15, React 19, TypeScript, dan Tailwind CSS 4.
+Riset TikTok Affiliate dengan dashboard Admin. Next.js 15, React 19, TypeScript, Tailwind 4.
 
 ## Menjalankan
 
-Butuh Node.js 20 atau lebih baru.
-
 ```bash
 npm install
-cp .env.example .env.local   # lalu isi nilainya
+cp .env.example .env.local   # isi ADMIN_SECRET_KEY dan SESSION_SIGNING_SECRET (min. 32 karakter)
 npm run dev
 ```
 
 Buka http://localhost:3000.
 
-## Konfigurasi wajib
+Database tidak wajib: tanpa `DATABASE_URL`, data disimpan di `.data/`.
+Isi `DATABASE_URL` untuk memakai PostgreSQL (`db/`).
 
-| Variabel | Keterangan |
-| --- | --- |
-| `SESSION_SIGNING_SECRET` | Minimal 32 karakter acak. **Jangan diganti** setelah dipakai, karena Secret Key klien tidak bisa disalin lagi. |
-| `ADMIN_SECRET_KEY` | Secret Key untuk masuk ke dashboard Admin. |
-
-Variabel lain dijelaskan di [`.env.example`](.env.example). Jangan commit file `.env`.
-
-## Struktur
-
-| Folder | Isi |
-| --- | --- |
-| `app/` | Halaman dan API (`app/api`) |
-| `components/` | UI workspace dan dashboard Admin |
-| `lib/` | Logika server, autentikasi, penyimpanan, beserta tes |
-| `db/` | Skema dan migrasi PostgreSQL |
-| `python/`, `scripts/` | Validasi data dan skrip bantu |
+**Mode produksi (`npm start`)** wajib punya `DATABASE_URL`. Untuk mencoba produksi di komputer
+tanpa database, isi `KATALIS_ALLOW_JSON_IN_PROD=true`. Jangan dipakai di hosting yang menghapus file.
 
 ## Perintah
 
-```bash
-npm run dev     # mode pengembangan
-npm run build   # build produksi
-npm test        # tes otomatis
-```
-
-## Catatan
-
-- Data utama (termasuk salinan terenkripsi Secret Key) disimpan di file lokal `.data/`. Gunakan hosting dengan penyimpanan permanen.
-- Klien yang dibuat sebelum fitur **Salin Key** perlu **Ganti Key** satu kali.
-- Dua tes pengambilan data marketplace di `product-view-live.test.ts` masih gagal saat dijalankan tanpa browser dan akses jaringan ke marketplace.
+`npm run typecheck`, `npm test`, `npm run build`, `npm start`.

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminRequest } from '@/lib/api-auth';
-import { getDailyRequestLimit, setDailyRequestLimit } from '@/lib/server-store';
+import { requireAdminRequestAsync } from '@/lib/api-auth';
+import { getDailyRequestLimitAsync, setDailyRequestLimitAsync } from '@/lib/store-async';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -8,16 +8,16 @@ export const runtime = 'nodejs';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function GET(req: NextRequest) {
-  const auth = requireAdminRequest(req);
+  const auth = await requireAdminRequestAsync(req);
   if (!auth.ok) return auth.response;
   return NextResponse.json(
-    { ok: true, dailyProductRequestLimit: getDailyRequestLimit() },
+    { ok: true, dailyProductRequestLimit: await getDailyRequestLimitAsync() },
     { headers: NO_STORE }
   );
 }
 
 export async function PATCH(req: NextRequest) {
-  const auth = requireAdminRequest(req);
+  const auth = await requireAdminRequestAsync(req);
   if (!auth.ok) return auth.response;
   let body: Record<string, unknown> | null = null;
   try {
@@ -35,7 +35,7 @@ export async function PATCH(req: NextRequest) {
       { status: 400, headers: NO_STORE }
     );
   }
-  const limit = setDailyRequestLimit(raw);
+  const limit = await setDailyRequestLimitAsync(raw);
   return NextResponse.json(
     { ok: true, dailyProductRequestLimit: limit },
     { headers: NO_STORE }

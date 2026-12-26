@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, RotateCcw, X } from 'lucide-react';
+import { AlertCircle, ChevronDown, Filter, RotateCcw, SearchX, X } from 'lucide-react';
 import { useWorkspace } from '../WorkspaceProvider';
 import type { PageId } from '@/lib/types';
 
@@ -230,9 +230,7 @@ export function MobileFilterTrigger({
         onClick={onOpen}
         className="inline-flex items-center gap-2 min-h-10 px-4 rounded-lg bg-surface-elevated text-on-surface border border-border-subtle text-[12px] font-medium hover:bg-surface-hover"
       >
-        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-        </svg>
+        <Filter className="w-4 h-4" aria-hidden="true" />
         <span>Filter</span>
         {activeCount > 0 && (
           <span className="px-1.5 py-0.5 rounded-full bg-primary text-on-primary text-[10px] font-semibold tabular-nums">
@@ -369,21 +367,11 @@ export function EmptyState({
           tone === 'error' ? 'text-error' : 'text-on-surface-muted'
         }`}
       >
-        <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          {tone === 'error' ? (
-            <>
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </>
-          ) : (
-            <>
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.3-4.3" />
-              <path d="M8 11h6" />
-            </>
-          )}
-        </svg>
+        {tone === 'error' ? (
+          <AlertCircle className="w-7 h-7" aria-hidden="true" />
+        ) : (
+          <SearchX className="w-7 h-7" aria-hidden="true" />
+        )}
       </div>
       <div className="flex flex-col gap-1">
         <h2 className="text-[18px] font-semibold text-on-surface">{title}</h2>

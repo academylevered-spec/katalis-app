@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminRequest } from '@/lib/api-auth';
+import { requireAdminRequestAsync } from '@/lib/api-auth';
 import { getAdminEmails } from '@/lib/auth';
 import { checkSlidingWindowRateLimit, getRequestClientIp } from '@/lib/rate-limit';
-import { getAdminSecurityInfo, rotateAdminSecretKey } from '@/lib/server-store';
+import { getAdminSecurityInfoAsync, rotateAdminSecretKeyAsync } from '@/lib/store-async';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,10 +11,10 @@ const NO_STORE_HEADERS = {
 };
 
 export async function GET(req: NextRequest) {
-  const auth = requireAdminRequest(req);
+  const auth = await requireAdminRequestAsync(req);
   if (!auth.ok) return auth.response;
 
-  const info = getAdminSecurityInfo();
+  const info = await getAdminSecurityInfoAsync();
   return NextResponse.json(
     {
       ok: true,
@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = requireAdminRequest(req);
+  const auth = await requireAdminRequestAsync(req);
   if (!auth.ok) return auth.response;
 
   const clientIp = getRequestClientIp(req);
@@ -59,9 +59,8 @@ export async function POST(req: NextRequest) {
       ? body.customSecret.trim()
       : undefined;
 
-  const result = rotateAdminSecretKey(
+  const result = await rotateAdminSecretKeyAsync(
     customSecret,
-    undefined,
     auth.session.identifier || 'admin'
   );
   if (!result.ok) {

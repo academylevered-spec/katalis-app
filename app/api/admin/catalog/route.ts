@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminRequest } from '@/lib/api-auth';
-import { validateWithPythonAsync } from '@/lib/python-sync';
+import { requireAdminRequestAsync } from '@/lib/api-auth';
+import { validateCatalogJsonFallback } from '@/lib/admin-schemas';
 import {
-  deleteCatalogItem,
-  scheduleThumbnailEnrichment,
-  upsertCatalogItems,
-} from '@/lib/server-store';
+  deleteCatalogItemAsync,
+  scheduleThumbnailEnrichmentAsync,
+  upsertCatalogItemsAsync,
+} from '@/lib/store-async';
 import type { AdminCatalogSection } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -29,7 +29,7 @@ function isValidSection(val: unknown): val is AdminCatalogSection {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = requireAdminRequest(req);
+  const auth = await requireAdminRequestAsync(req);
   if (!auth.ok) return auth.response;
 
   let body: Record<string, unknown> | null = null;
@@ -71,10 +71,9 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const enrich = Boolean(body?.enrich);
   const dryRun = Boolean(body?.dryRun);
 
-  const validation = await validateWithPythonAsync(section, rawJson, { enrich });
+  const validation = validateCatalogJsonFallback(section, rawJson);
   if (!validation.ok || validation.items.length === 0) {
     return NextResponse.json(
       {
@@ -105,7 +104,7 @@ export async function POST(req: NextRequest) {
   }
 
   const action = typeof body?.rawJson === 'string' ? 'json-import' : 'create';
-  const saved = upsertCatalogItems(
+  const saved = await upsertCatalogItemsAsync(
     section,
     validation.items,
     validation.engine,
@@ -115,7 +114,7 @@ export async function POST(req: NextRequest) {
   // Pipeline thumbnail otomatis (unduh → proses sharp → simpan → SSE) berjalan
   // di latar belakang untuk item konten/produk yang baru.
   if (section === 'content' || section === 'products') {
-    scheduleThumbnailEnrichment();
+    scheduleThumbnailEnrichmentAsync();
   }
 
   return NextResponse.json(
@@ -136,7 +135,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const auth = requireAdminRequest(req);
+  const auth = await requireAdminRequestAsync(req);
   if (!auth.ok) return auth.response;
 
   let body: Record<string, unknown> | null = null;
@@ -159,7 +158,7 @@ export async function DELETE(req: NextRequest) {
     );
   }
 
-  const removed = deleteCatalogItem(section, id);
+  const removed = await deleteCatalogItemAsync(section, id);
   if (!removed) {
     return NextResponse.json(
       { ok: false, error: 'Item tidak ditemukan di katalog.' },

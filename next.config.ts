@@ -2,6 +2,7 @@ import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   eslint: {
     ignoreDuringBuilds: true,
   },
@@ -117,19 +118,9 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   transpilePackages: ['motion'],
   experimental: {
-    // Hemat memori saat build produksi di sandbox kecil.
-    webpackMemoryOptimizations: true,
-    // Jalankan webpack in-process (hindari duplikasi memori main+worker).
-    webpackBuildWorker: false,
+    optimizePackageImports: ['lucide-react', 'motion'],
   },
-  webpack: (config, {dev}) => {
-    if (!dev) {
-      // Sandbox 4GB: tanpa memory cache & tanpa minify agar build tidak OOM.
-      config.cache = false;
-      config.optimization = { ...config.optimization, minimize: false };
-    }
-    return config;
-  },
+  serverExternalPackages: ['playwright-core', 'sharp', 'pg'],
 };
 
 export default nextConfig;
