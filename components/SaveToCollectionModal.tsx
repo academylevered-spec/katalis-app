@@ -76,7 +76,7 @@ export function SaveToCollectionModal() {
         <form onSubmit={handleSave} className="p-5 space-y-4">
           <div className="rounded-lg border border-border-subtle bg-canvas px-3.5 py-2.5">
             <p className="text-[11px] font-medium text-on-surface-muted/80 uppercase tracking-wider">
-              Selected {saveModalTarget.type}
+              {{ product: 'Produk', video: 'Video', keyword: 'Keyword' }[saveModalTarget.type as 'product' | 'video' | 'keyword'] ?? 'Item'} dipilih
             </p>
             <p className="mt-0.5 text-sm font-medium text-on-canvas line-clamp-2">
               {saveModalTarget.label}
@@ -87,7 +87,7 @@ export function SaveToCollectionModal() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-medium text-on-surface-muted">
-                  Choose Collection Folder
+                  Pilih folder koleksi
                 </label>
                 <button
                   type="button"
@@ -95,11 +95,16 @@ export function SaveToCollectionModal() {
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-promo hover:underline"
                 >
                   <FolderPlus className="h-3.5 w-3.5" />
-                  <span>New Folder</span>
+                  <span>Folder baru</span>
                 </button>
               </div>
 
               <div className="max-h-52 overflow-y-auto space-y-1.5 pr-1">
+                {collections.length === 0 && (
+                  <p className="rounded-lg border border-border-subtle bg-canvas px-3.5 py-2.5 text-xs text-on-surface-muted">
+                    Belum ada folder. Item akan disimpan ke “Koleksi Utama”.
+                  </p>
+                )}
                 {collections.map((folder) => {
                   const alreadyInFolder = savedItems.some(
                     (s) =>
@@ -129,7 +134,7 @@ export function SaveToCollectionModal() {
                       </div>
                       {alreadyInFolder ? (
                         <span className="text-[11px] font-medium text-success shrink-0">
-                          Saved
+                          Tersimpan
                         </span>
                       ) : isSelected ? (
                         <Check className="h-4 w-4 text-promo shrink-0" />
@@ -150,33 +155,33 @@ export function SaveToCollectionModal() {
                   onClick={() => setShowNewForm(false)}
                   className="text-xs text-on-surface-muted hover:text-on-canvas"
                 >
-                  Back to folders
+                  Kembali
                 </button>
               </div>
               <div>
                 <label htmlFor="new-collection-name" className="block text-xs text-on-surface-muted mb-1">
-                  Collection Name
+                  Nama koleksi
                 </label>
                 <input
                   id="new-collection-name"
                   type="text"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  placeholder="e.g., Ramadan Beauty Picks"
+                  placeholder="contoh: Ide Konten Ramadan"
                   required
                   className="w-full rounded-lg border border-border-subtle bg-canvas px-3 py-2 text-sm text-on-canvas placeholder:text-on-surface-muted focus:border-promo focus:outline-none"
                 />
               </div>
               <div>
                 <label htmlFor="new-collection-desc" className="block text-xs text-on-surface-muted mb-1">
-                  Notes (optional)
+                  Catatan (opsional)
                 </label>
                 <input
                   id="new-collection-desc"
                   type="text"
                   value={newDesc}
                   onChange={(e) => setNewDesc(e.target.value)}
-                  placeholder="Short description..."
+                  placeholder="Deskripsi singkat…"
                   className="w-full rounded-lg border border-border-subtle bg-canvas px-3 py-2 text-sm text-on-canvas placeholder:text-on-surface-muted focus:border-promo focus:outline-none"
                 />
               </div>
@@ -189,13 +194,13 @@ export function SaveToCollectionModal() {
               onClick={closeSaveModal}
               className="rounded-lg border border-border-subtle bg-canvas px-4 py-2 text-xs font-medium text-on-surface-muted hover:bg-surface-elevated hover:text-on-canvas transition-colors"
             >
-              Cancel
+              Batal
             </button>
             <button
               type="submit"
               className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-on-primary hover:opacity-90 transition-colors"
             >
-              {showNewForm ? 'Create & Save' : 'Save Item'}
+              {showNewForm ? 'Buat & Simpan' : 'Simpan'}
             </button>
           </div>
         </form>

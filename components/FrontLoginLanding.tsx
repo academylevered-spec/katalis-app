@@ -178,20 +178,6 @@ function LandingView({ onOpenLogin }: { onOpenLogin: () => void }) {
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </a>
               </div>
-              <dl className="grid grid-cols-3 gap-4 pt-6 max-w-[480px] border-t border-border-subtle">
-                <div className="pt-4">
-                  <dt className="text-[11px] text-on-surface-muted">Produk Terkurasi</dt>
-                  <dd className="text-lg font-bold text-on-canvas tabular-nums mt-0.5">18.400+</dd>
-                </div>
-                <div className="pt-4">
-                  <dt className="text-[11px] text-on-surface-muted">Data Keyword/Bln</dt>
-                  <dd className="text-lg font-bold text-on-canvas tabular-nums mt-0.5">148 rb+</dd>
-                </div>
-                <div className="pt-4">
-                  <dt className="text-[11px] text-on-surface-muted">Update Periode</dt>
-                  <dd className="text-lg font-bold text-promo tabular-nums mt-0.5">Real-Time</dd>
-                </div>
-              </dl>
             </div>
 
             {/* Live 3D Stream panel */}
@@ -200,7 +186,7 @@ function LandingView({ onOpenLogin }: { onOpenLogin: () => void }) {
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-on-surface-muted">
                     <span className="ld-live-dot inline-block h-1.5 w-1.5 rounded-full bg-error" aria-hidden />
-                    LIVE 3D STREAM
+                    CONTOH TAMPILAN
                   </span>
                   <TrendingUp className="h-3.5 w-3.5 text-promo" aria-hidden />
                 </div>

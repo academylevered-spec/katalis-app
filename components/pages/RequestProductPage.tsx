@@ -45,7 +45,7 @@ interface Quota {
 }
 
 export function RequestProductPage() {
-  const { syncVersion, navigateTo, showToast, authToken, sessionUser } = useWorkspace();
+  const { products, syncVersion, navigateTo, showToast, authToken, sessionUser } = useWorkspace();
   const [productIdInput, setProductIdInput] = useState('');
   const [types, setTypes] = useState<ProductRequestType[]>(['keyword_volume']);
   const [topic, setTopic] = useState('');
@@ -140,14 +140,8 @@ export function RequestProductPage() {
       if (payload.available) {
         showToast('Data produk ini sudah tersedia di katalog.');
         const id = extractProductIdFromInput(productIdInput);
-        navigateTo('product-keyword-volume');
-        if (id) window.setTimeout(() => {
-          const input = document.getElementById('kp-url-input') as HTMLInputElement | null;
-          if (input) {
-            input.value = id;
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-          }
-        }, 400);
+        const product = products.find((item) => item.id === id);
+        navigateTo('product-keyword-volume', product ? { product } : undefined);
         return;
       }
       showToast(`Permintaan terkirim. Sisa ${payload.remaining ?? 0} dari ${payload.limit ?? 10} hari ini.`);
