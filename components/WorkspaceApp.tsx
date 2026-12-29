@@ -1,13 +1,14 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import React, { useCallback, useState } from 'react';
+import { AdminDashboard } from './AdminDashboard';
 import { FrontLoginLanding } from './FrontLoginLanding';
 import { ProductDetailModal } from './ProductDetailModal';
 import { SaveToCollectionModal } from './SaveToCollectionModal';
 import { Sidebar } from './Sidebar';
 import { VideoDetailModal } from './VideoDetailModal';
 import { WorkspaceTopBar } from './WorkspaceTopBar';
+import { TikTokToolsPage } from './pages/TikTokToolsPage';
 import { WorkspaceProvider, useWorkspace } from './WorkspaceProvider';
 import { MobileToolsStrip } from './ui/WorkspaceUI';
 import { HistoryPage } from './pages/HistoryPage';
@@ -20,19 +21,6 @@ import { SavedCollectionPage } from './pages/SavedCollectionPage';
 import { TrendingContentPage } from './pages/TrendingContentPage';
 import { TrendingProductsPage } from './pages/TrendingProductsPage';
 import type { SessionUser } from '@/lib/types';
-
-// Modul besar dimuat hanya saat dibuka.
-const loading = () => (
-  <p className="p-8 text-center text-sm text-on-surface-muted">Memuat…</p>
-);
-const AdminDashboard = dynamic(
-  () => import('./AdminDashboard').then((m) => m.AdminDashboard),
-  { loading }
-);
-const TikTokToolsPage = dynamic(
-  () => import('./pages/TikTokToolsPage').then((m) => m.TikTokToolsPage),
-  { loading }
-);
 
 function WorkspaceContent() {
   const { activePage } = useWorkspace();

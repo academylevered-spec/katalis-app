@@ -620,24 +620,6 @@ export function AdminDashboard({
     }
   };
 
-  const handleCopyUserKey = async (u: PublicUserRecord) => {
-    try {
-      const res = await fetch(`/api/admin/users/${encodeURIComponent(u.id)}/reveal-key`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${authToken}` },
-        cache: 'no-store',
-      });
-      const data = (await res.json()) as { ok?: boolean; key?: string; error?: string };
-      if (!res.ok || !data.ok || !data.key) {
-        notify('err', data.error ?? 'Gagal mengambil Secret Key.');
-        return;
-      }
-      await copySecretValue(data.key, `Secret Key ${u.name}`);
-    } catch {
-      notify('err', 'Gagal menghubungi server.');
-    }
-  };
-
   const upsertUserLocally = useCallback((upserted: PublicUserRecord) => {
     latestUserMutationAtRef.current = Date.now();
     setUsers((prev) => {
@@ -1390,7 +1372,7 @@ export function AdminDashboard({
                     dryRun: false,
                   })
                 }
-                className="rounded-md bg-promo px-2.5 py-1 text-[11px] font-semibold text-on-promo hover:opacity-90"
+                className="rounded-md bg-promo px-2.5 py-1 text-[11px] font-semibold text-on-primary hover:bg-promo"
               >
                 Terapkan & Sinkron Sekarang
               </button>
@@ -1627,7 +1609,7 @@ export function AdminDashboard({
                   : ADMIN_NAV.find((n) => n.id === activeTab)?.label}
               </h1>
               <p className="text-xs text-on-surface-muted mt-0.5">
-                Pusat kendali modular — otomatis tersimpan ke penyimpanan server.
+                Pusat kendali modular — otomatis tersimpan ke workspace &amp; JSON.
               </p>
             </div>
 
@@ -1671,7 +1653,7 @@ export function AdminDashboard({
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 font-mono text-[11px] text-on-surface-muted">
                   <Activity className="h-3.5 w-3.5 text-promo" />
                   <span>
-                    Sinkron · v
+                    {stats.pythonAvailable ? 'Python Sync' : 'TS Sync'} · v
                     {stats.syncVersion}
                   </span>
                 </span>
@@ -1833,9 +1815,9 @@ export function AdminDashboard({
                   </h2>
                   <div className="space-y-2 text-xs">
                     <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-canvas px-3 py-2">
-                      <span className="text-on-surface-muted">Validasi data</span>
+                      <span className="text-on-surface-muted">Python Polymorphic Parser</span>
                       <span className="font-mono text-success">
-                        Aktif (TypeScript)
+                        {stats.pythonAvailable ? 'Online (Python 3)' : 'Fallback TS'}
                       </span>
                     </div>
                     <div className="flex items-center justify-between rounded-lg border border-border-subtle bg-canvas px-3 py-2">
@@ -2013,7 +1995,7 @@ export function AdminDashboard({
                       );
                       if (target) openRotateModal(target);
                     }}
-                    className="rounded-lg bg-promo px-3 py-1.5 text-[11px] font-semibold text-on-promo hover:opacity-90"
+                    className="rounded-lg bg-promo px-3 py-1.5 text-[11px] font-semibold text-on-primary hover:bg-promo"
                   >
                     Terbitkan Key Baru
                   </button>
@@ -2048,7 +2030,7 @@ export function AdminDashboard({
                             )
                         )
                       }
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-promo px-3 py-1.5 text-[11px] font-semibold text-on-promo hover:opacity-90"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-promo px-3 py-1.5 text-[11px] font-semibold text-on-primary hover:bg-promo"
                     >
                       {activeIssuedSecret.copied ? (
                         <Check className="h-3.5 w-3.5" />
@@ -2526,17 +2508,6 @@ export function AdminDashboard({
                                       <KeyRound className="inline h-3 w-3 mr-1" />
                                       {u.secretKeyMasked || 'Belum ada key'}
                                     </span>
-                                    {u.hasSecretKey && !hasTempIssued && (
-                                      <button
-                                        type="button"
-                                        onClick={() => void handleCopyUserKey(u)}
-                                        aria-label={`Salin Secret Key ${u.name}`}
-                                        className="inline-flex items-center gap-1 rounded border border-border-subtle bg-canvas px-2 py-0.5 font-sans text-[10px] font-semibold text-on-canvas hover:bg-surface-elevated"
-                                      >
-                                        <Copy className="h-2.5 w-2.5" />
-                                        <span>Salin Key</span>
-                                      </button>
-                                    )}
                                     {hasTempIssued && activeIssuedSecret && (
                                       <button
                                         type="button"
@@ -2550,7 +2521,7 @@ export function AdminDashboard({
                                               )
                                           )
                                         }
-                                        className="inline-flex items-center gap-1 rounded bg-promo px-2 py-0.5 font-sans text-[10px] font-semibold text-on-promo hover:opacity-90"
+                                        className="inline-flex items-center gap-1 rounded bg-promo px-2 py-0.5 font-sans text-[10px] font-semibold text-on-primary hover:bg-promo"
                                       >
                                         <Copy className="h-2.5 w-2.5" />
                                         <span>Salin Key Baru</span>
@@ -2721,7 +2692,7 @@ export function AdminDashboard({
                 <button
                   type="button"
                   onClick={() => setActiveTab('bulk-import')}
-                  className="rounded-lg bg-promo px-3 py-1.5 text-[11px] font-semibold text-on-promo hover:opacity-90 whitespace-nowrap"
+                  className="rounded-lg bg-promo px-3 py-1.5 text-[11px] font-semibold text-on-primary hover:bg-promo whitespace-nowrap"
                 >
                   Buka Impor Massal
                 </button>
@@ -2921,7 +2892,7 @@ export function AdminDashboard({
                 <button
                   type="button"
                   onClick={() => setActiveTab('bulk-import')}
-                  className="rounded-lg bg-promo px-3 py-1.5 text-[11px] font-semibold text-on-promo hover:opacity-90 whitespace-nowrap"
+                  className="rounded-lg bg-promo px-3 py-1.5 text-[11px] font-semibold text-on-primary hover:bg-promo whitespace-nowrap"
                 >
                   Buka Impor Massal
                 </button>
@@ -3153,7 +3124,7 @@ export function AdminDashboard({
                 <button
                   type="button"
                   onClick={() => setActiveTab('bulk-import')}
-                  className="rounded-lg bg-promo px-3 py-1.5 text-[11px] font-semibold text-on-promo hover:opacity-90 whitespace-nowrap"
+                  className="rounded-lg bg-promo px-3 py-1.5 text-[11px] font-semibold text-on-primary hover:bg-promo whitespace-nowrap"
                 >
                   Buka Impor Massal
                 </button>
@@ -3371,7 +3342,7 @@ export function AdminDashboard({
                 <button
                   type="button"
                   onClick={() => setActiveTab('bulk-import')}
-                  className="rounded-lg bg-promo px-3 py-1.5 text-[11px] font-semibold text-on-promo hover:opacity-90 whitespace-nowrap"
+                  className="rounded-lg bg-promo px-3 py-1.5 text-[11px] font-semibold text-on-primary hover:bg-promo whitespace-nowrap"
                 >
                   Buka Impor Massal
                 </button>
@@ -3744,7 +3715,7 @@ export function AdminDashboard({
             </div>
 
             {confirmPermanentClose && (
-              <div className="rounded-xl border border-error/40 bg-error/15 p-3.5 space-y-2.5 text-xs text-error">
+              <div className="rounded-xl border border-red-500/40 bg-error/15 p-3.5 space-y-2.5 text-xs text-red-200">
                 <p>
                   Anda belum menekan <strong>Salin Secret Key</strong>. Jika ditutup permanen sekarang, key ini tidak dapat dilihat lagi (harus rotasi key baru).
                 </p>
@@ -3762,7 +3733,7 @@ export function AdminDashboard({
                       setActiveIssuedSecret(null);
                       setConfirmPermanentClose(false);
                     }}
-                    className="rounded-lg bg-error px-3 py-1.5 text-[11px] font-semibold text-on-error hover:opacity-90"
+                    className="rounded-lg bg-error px-3 py-1.5 text-[11px] font-semibold text-on-canvas hover:bg-red-600"
                   >
                     Ya, Tutup Permanen
                   </button>
@@ -3798,7 +3769,7 @@ export function AdminDashboard({
                         )
                     )
                   }
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-promo px-4 py-2 text-xs font-semibold text-on-promo hover:opacity-90"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-promo px-4 py-2 text-xs font-semibold text-on-primary hover:bg-promo"
                 >
                   {activeIssuedSecret.copied ? (
                     <Check className="h-4 w-4" />
@@ -3907,7 +3878,7 @@ export function AdminDashboard({
               <button
                 type="submit"
                 disabled={rotatingUserKey}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-promo px-4 py-2 text-xs font-semibold text-on-promo hover:opacity-90 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-promo px-4 py-2 text-xs font-semibold text-on-primary hover:bg-promo disabled:opacity-60"
               >
                 {rotatingUserKey && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 <span>

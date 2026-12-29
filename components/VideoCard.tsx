@@ -5,7 +5,7 @@ import { Bookmark, Heart, MoreHorizontal, Play } from 'lucide-react';
 import { StudioVisual } from './StudioVisual';
 import { useWorkspace } from './WorkspaceProvider';
 import { formatCompactIDR, formatCompactNumber } from '@/lib/format';
-import { creatorProfileUrl, resolveVideoAffiliateLinks } from '@/lib/research-logic';
+import { resolveVideoAffiliateLinks } from '@/lib/research-logic';
 
 interface VideoCardProps {
   video: import('@/lib/types').ContentItem;
@@ -29,18 +29,15 @@ export function VideoCard({ video }: VideoCardProps) {
   const linkedProduct = products.find((p) => p.id === video.productId);
   const links = resolveVideoAffiliateLinks(video, linkedProduct);
   const saved = isItemSaved('video', video.id);
-  const profileUrl = creatorProfileUrl(video.creatorHandle);
 
   return (
     <article className="bg-surface border border-border-subtle rounded-[10px] p-2 flex flex-col gap-2 relative transition-colors duration-150 hover:border-promo/40">
       {/* A. Thumbnail 2:3 */}
       <div className="relative aspect-[2/3] w-full rounded-[10px] overflow-hidden bg-surface-elevated group cursor-pointer">
-        <a
-          href={links.videoUrl || undefined}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={links.videoUrl ? undefined : () => openVideoModal(video)}
-          aria-label={`Buka video di TikTok: ${video.caption.slice(0, 45)}`}
+        <button
+          type="button"
+          onClick={() => openVideoModal(video)}
+          aria-label={`Buka detail video: ${video.caption.slice(0, 45)}`}
           className="block w-full h-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-promo"
         >
           <StudioVisual
@@ -67,7 +64,7 @@ export function VideoCard({ video }: VideoCardProps) {
               {video.caption}
             </h3>
           </div>
-        </a>
+        </button>
 
         {/* Badge kiri-atas: durasi + iklan/AI */}
         <div className="absolute top-2 left-2 flex items-center gap-1 flex-wrap pointer-events-none">
@@ -110,28 +107,15 @@ export function VideoCard({ video }: VideoCardProps) {
         </div>
 
         {/* Tombol putar tengah */}
-        <a
-          href={links.videoUrl || undefined}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={links.videoUrl ? undefined : () => openVideoModal(video)}
+        <button
+          type="button"
+          onClick={() => openVideoModal(video)}
           aria-label={`Putar ${video.caption.slice(0, 45)}`}
           className="absolute inset-0 m-auto w-11 h-11 rounded-full bg-black/60 text-on-canvas flex items-center justify-center hover:bg-black/80 transition-colors duration-150"
         >
           <Play className="w-5 h-5 fill-current" />
-        </a>
+        </button>
       </div>
-
-      {profileUrl && (
-        <a
-          href={profileUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="truncate px-1 text-[11px] text-on-surface-muted hover:text-promo"
-        >
-          {video.creatorHandle}
-        </a>
-      )}
 
       {/* B. MetricRow 3 kolom */}
       <div className="grid grid-cols-3 gap-1 text-center py-1 border-b border-border-subtle">

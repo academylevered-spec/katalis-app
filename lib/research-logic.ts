@@ -341,9 +341,3 @@ export function resolveVideoAffiliateLinks(
     productUrl,
   };
 }
-
-/** URL profil TikTok dari handle; string kosong bila handle tidak valid. */
-export function creatorProfileUrl(handle: string | null | undefined): string {
-  const clean = (handle ?? '').trim().replace(/^@/, '');
-  return /^[\w.]{2,30}$/.test(clean) ? `https://www.tiktok.com/@${clean}` : '';
-}

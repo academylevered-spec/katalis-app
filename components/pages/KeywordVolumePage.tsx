@@ -64,9 +64,8 @@ export function KeywordVolumePage() {
     keywordProduct,
     setKeywordProduct,
     navigateTo,
+    showToast,
     copyText,
-    isItemSaved,
-    toggleQuickSave,
   } = useWorkspace();
 
   const [tab, setTab] = useState<KeywordTab>('all');
@@ -391,15 +390,7 @@ export function KeywordVolumePage() {
             setActiveKeyword(null);
             navigateTo('product-keyword-volume', { keywordQuery: target.keyword });
           }}
-          isSaved={isItemSaved('keyword', activeKeyword.id)}
-          onSave={() =>
-            toggleQuickSave({
-              type: 'keyword',
-              refId: activeKeyword.id,
-              label: activeKeyword.keyword,
-              productId: activeKeyword.productId ?? undefined,
-            })
-          }
+          onSave={() => showToast('Keyword disimpan ke koleksi')}
         />
       )}
 
@@ -492,14 +483,12 @@ function KeywordDetailModal({
   onClose,
   onCopy,
   onCheckProduct,
-  isSaved,
   onSave,
 }: {
   keyword: KeywordItem;
   onClose: () => void;
   onCopy: () => void;
   onCheckProduct: () => void;
-  isSaved: boolean;
   onSave: () => void;
 }) {
   useEffect(() => {
@@ -651,7 +640,7 @@ function KeywordDetailModal({
             <button
               type="button"
               onClick={onCopy}
-              className="inline-flex items-center justify-center gap-1.5 min-h-9 px-3 rounded-lg bg-promo text-on-promo text-[12px] font-semibold hover:opacity-90"
+              className="inline-flex items-center justify-center gap-1.5 min-h-9 px-3 rounded-lg bg-promo text-on-primary text-[12px] font-semibold hover:opacity-90"
             >
               Salin Keyword
             </button>
@@ -666,14 +655,9 @@ function KeywordDetailModal({
           <button
             type="button"
             onClick={onSave}
-            aria-pressed={isSaved}
-            className={`inline-flex items-center justify-center gap-1.5 min-h-9 px-3 rounded-lg border text-[12px] font-medium transition-colors ${
-              isSaved
-                ? 'bg-promo-container border-promo/40 text-promo'
-                : 'bg-surface-elevated border-border-subtle text-on-surface hover:bg-surface-hover'
-            }`}
+            className="inline-flex items-center justify-center gap-1.5 min-h-9 px-3 rounded-lg bg-surface-elevated border border-border-subtle text-on-surface hover:bg-surface-hover text-[12px] font-medium"
           >
-            {isSaved ? 'Tersimpan di Koleksi' : 'Simpan Keyword'}
+            Simpan Keyword
           </button>
         </div>
       </div>

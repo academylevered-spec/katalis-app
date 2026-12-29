@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { signSessionToken } from '@/lib/auth';
 import { checkSlidingWindowRateLimit, getRequestClientIp } from '@/lib/rate-limit';
-import { claimInitialAdminSecretAsync } from '@/lib/store-async';
+import { claimInitialAdminSecret } from '@/lib/server-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     req.headers.get('x-bootstrap-token') ??
     (typeof body?.bootstrapToken === 'string' ? body.bootstrapToken : undefined);
 
-  const claimed = await claimInitialAdminSecretAsync(secretKey, {
+  const claimed = claimInitialAdminSecret(secretKey, undefined, {
     bootstrapToken,
   });
 

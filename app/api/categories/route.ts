@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticateRequestAsync } from '@/lib/api-auth';
-import { listCategoriesAsync } from '@/lib/store-async';
+import { authenticateRequest } from '@/lib/api-auth';
+import { listCategories } from '@/lib/server-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,10 +9,10 @@ const NO_STORE_HEADERS = {
 };
 
 export async function GET(req: NextRequest) {
-  const auth = await authenticateRequestAsync(req);
+  const auth = authenticateRequest(req);
   if (!auth.ok) return auth.response;
 
-  const { nodes, tree, syncVersion } = await listCategoriesAsync({
+  const { nodes, tree, syncVersion } = listCategories({
     includeHidden: false,
     includePending: false,
   });

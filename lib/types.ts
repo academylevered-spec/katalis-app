@@ -442,7 +442,6 @@ export interface RegisteredUserInternal {
   secretKeyHash?: string;
   secretKeyFingerprint?: string;
   secretKeyMasked?: string;
-  secretKeyEnc?: string;
   keyMode?: ClientKeyMode;
   authMethod?: ClientAuthMethod;
   tokenVersion?: number;
@@ -509,7 +508,7 @@ export interface SyncLogEntry {
     | 'update'
     | 'delete'
     | 'json-import'
-    | 'rotate-key' | 'reveal-key'
+    | 'rotate-key'
     | 'bulk-commit'
     | 'bulk-import'
     | 'merge';

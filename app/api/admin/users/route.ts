@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminRequestAsync } from '@/lib/api-auth';
-import { registerUserAsync } from '@/lib/store-async';
+import { requireAdminRequest } from '@/lib/api-auth';
+import { registerUser } from '@/lib/server-store';
 import type { ClientKeyMode } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +10,7 @@ const NO_STORE_HEADERS = {
 };
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAdminRequestAsync(req);
+  const auth = requireAdminRequest(req);
   if (!auth.ok) return auth.response;
 
   let body: Record<string, unknown> | null = null;
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     process.env.VERIFIED_MEMBER_ALT_AUTH_PROVIDER?.trim()
   );
 
-  const result = await registerUserAsync({
+  const result = registerUser({
     name: typeof body?.name === 'string' ? body.name : '',
     email: typeof body?.email === 'string' ? body.email : undefined,
     phone: typeof body?.phone === 'string' ? body.phone : undefined,

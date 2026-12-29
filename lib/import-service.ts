@@ -20,7 +20,6 @@ import {
   getStagingStore,
   type CommitBulkCatalogResult,
 } from './server-store';
-import { isPgConfigured } from './pg-store';
 import {
   MAX_AUTO_CATEGORIES_PER_BATCH,
   REVIEW_CATEGORY_LABEL,
@@ -1526,7 +1525,6 @@ export interface CommitImportStagingInput {
   saveMappingProfile?: boolean;
   confirmAutoCreateCategories?: boolean;
   simulateFailureAfterStage?: boolean;
-  skipThumbnailEnrichment?: boolean;
   storePath?: string;
 }
 
@@ -1696,11 +1694,9 @@ export function commitImportStaging(
       fulfillProductRequestsForBatch(productIds, batch.importId, input.storePath);
     }
     // Pipeline thumbnail berjalan di latar belakang; satu gagal tidak menggagalkan batch.
-    if (!input.skipThumbnailEnrichment && !isPgConfigured()) {
-      setTimeout(() => {
-        void enrichPendingThumbnails({ limit: 24, storePath: input.storePath }).catch(() => {});
-      }, 0);
-    }
+    setTimeout(() => {
+      void enrichPendingThumbnails({ limit: 24, storePath: input.storePath });
+    }, 0);
   }
 
   return commitRes;

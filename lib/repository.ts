@@ -1,5 +1,5 @@
 import {
-  ensurePgSchemaOnce,
+  ensurePgSchema,
   getPgRowCounts,
   isPgConfigured,
 } from './pg-store';
@@ -29,7 +29,7 @@ export function getStorageBackendStatus(storePath?: string): StorageBackendStatu
       pgConfigured: true,
       productionMode,
       ready: true,
-      message: 'PostgreSQL aktif sebagai sumber data utama melalui DATABASE_URL.',
+      message: 'PostgreSQL terkonfigurasi melalui DATABASE_URL.',
     };
   }
 
@@ -40,7 +40,7 @@ export function getStorageBackendStatus(storePath?: string): StorageBackendStatu
       pgConfigured: false,
       productionMode,
       ready: true,
-      message: 'Mode pengembangan memakai store JSON lokal terisolasi (DATABASE_URL kosong).',
+      message: 'Mode pengembangan memakai store JSON lokal terisolasi.',
     };
   } catch (err) {
     return {
@@ -69,7 +69,7 @@ export async function verifyPersistenceConnectivity(): Promise<{
 
   if (status.backend === 'postgres') {
     try {
-      await ensurePgSchemaOnce();
+      await ensurePgSchema();
       const counts = await getPgRowCounts();
       return { ok: true, backend: 'postgres', counts };
     } catch (err) {
@@ -86,7 +86,6 @@ export async function verifyPersistenceConnectivity(): Promise<{
     ok: true,
     backend: 'json-dev',
     counts: {
-      categories: snap.categories.length,
       videos: snap.videos.length,
       products: snap.products.length,
       keywords: snap.keywords.length,

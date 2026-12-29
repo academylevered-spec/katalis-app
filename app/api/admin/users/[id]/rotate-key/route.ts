@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminRequestAsync } from '@/lib/api-auth';
+import { requireAdminRequest } from '@/lib/api-auth';
 import { checkSlidingWindowRateLimit, getRequestClientIp } from '@/lib/rate-limit';
-import { rotateUserSecretKeyAsync } from '@/lib/store-async';
+import { rotateUserSecretKey } from '@/lib/server-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +13,7 @@ export async function POST(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireAdminRequestAsync(req);
+  const auth = requireAdminRequest(req);
   if (!auth.ok) return auth.response;
 
   const clientIp = getRequestClientIp(req);
@@ -45,7 +45,7 @@ export async function POST(
   const mode =
     body.mode === 'auto' || body.mode === 'custom' ? body.mode : undefined;
 
-  const result = await rotateUserSecretKeyAsync(id, {
+  const result = rotateUserSecretKey(id, {
     mode,
     generateKey:
       typeof body.generateKey === 'boolean' ? body.generateKey : undefined,

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminRequestAsync } from '@/lib/api-auth';
-import { restoreStoreBackupAsync } from '@/lib/store-async';
+import { requireAdminRequest } from '@/lib/api-auth';
+import { restoreStoreBackup } from '@/lib/server-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,7 +8,7 @@ const NO_STORE = { 'Cache-Control': 'no-store, no-cache, must-revalidate' };
 
 /** POST: pulihkan store dari berkas backup JSON (Admin Studio). */
 export async function POST(req: NextRequest) {
-  const auth = await requireAdminRequestAsync(req);
+  const auth = requireAdminRequest(req);
   if (!auth.ok) return auth.response;
 
   let body: unknown;
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
       ? (body as { backup?: unknown }).backup
       : body;
 
-  const result = await restoreStoreBackupAsync(candidate);
+  const result = restoreStoreBackup(candidate);
   if (!result.ok) {
     return NextResponse.json(
       { ok: false, error: result.error },

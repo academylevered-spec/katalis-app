@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminRequestAsync } from '@/lib/api-auth';
-import { ensurePgHydrated } from '@/lib/store-async';
+import { requireAdminRequest } from '@/lib/api-auth';
 import {
   exportStagingProblemsCsv,
   getImportStagingView,
@@ -35,9 +34,8 @@ export async function GET(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireAdminRequestAsync(req);
+  const auth = requireAdminRequest(req);
   if (!auth.ok) return auth.response;
-  await ensurePgHydrated();
 
   const { id } = await context.params;
   const format = req.nextUrl.searchParams.get('format');
@@ -92,9 +90,8 @@ export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireAdminRequestAsync(req);
+  const auth = requireAdminRequest(req);
   if (!auth.ok) return auth.response;
-  await ensurePgHydrated();
 
   const { id } = await context.params;
   let body: Record<string, unknown> | null = null;

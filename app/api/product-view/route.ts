@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticateRequestAsync } from '@/lib/api-auth';
+import { authenticateRequest } from '@/lib/api-auth';
 import { fetchProductViewLive } from '@/lib/product-fetcher';
 import { parseProductInput } from '@/lib/product-view-service';
-import { buildFallbackProductViewData } from '@/lib/server-store';
 import {
-  getProductViewLookupAsync,
-  saveProductViewEntryFromLiveAsync,
-} from '@/lib/store-async';
+  buildFallbackProductViewData,
+  getProductViewEntry,
+  saveProductViewEntryFromLive,
+} from '@/lib/server-store';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
-  const auth = await authenticateRequestAsync(req);
+  const auth = authenticateRequest(req);
   if (!auth.ok) return auth.response;
 
   let body: unknown;
@@ -56,22 +56,17 @@ export async function POST(req: NextRequest) {
   }
 
   const parsedInput = parseProductInput(query);
-  const lookup = parsedInput.productId
-    ? await getProductViewLookupAsync(parsedInput.productId)
-    : { direct: null, adminView: null };
-
-  // Data yang diinput Admin langsung tampil, tanpa menunggu fetch marketplace.
-  if (lookup.adminView) {
-    return NextResponse.json({ ok: true, ...lookup.adminView });
-  }
+  const directStoredEntry = parsedInput.productId
+    ? getProductViewEntry(parsedInput.productId)
+    : null;
 
   const result = await fetchProductViewLive(query);
   if (!result.ok) {
-    if (lookup.direct) {
+    if (directStoredEntry) {
       return NextResponse.json({
         ok: true,
-        data: buildFallbackProductViewData(lookup.direct),
-        campaignInsight: lookup.direct.campaign,
+        data: buildFallbackProductViewData(directStoredEntry),
+        campaignInsight: directStoredEntry.campaign,
       });
     }
     return NextResponse.json(
@@ -84,12 +79,12 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Simpan hasil fetch live ke PostgreSQL/store agar tampilan berikutnya instan dan
-  // data tetap tersedia saat marketplace memicu security check.
-  await saveProductViewEntryFromLiveAsync(result.data).catch(() => {});
+  // Simpan hasil fetch live ke katalog agar tampilan berikutnya instan dan
+  // data tetap tersedia saat marketplace memicu security check. Tidak fatal.
+  saveProductViewEntryFromLive(result.data);
 
-  const storedLookup = await getProductViewLookupAsync(result.data.productId);
-  const campaignInsight = storedLookup.direct?.campaign ?? null;
+  const storedEntry = getProductViewEntry(result.data.productId);
+  const campaignInsight = storedEntry?.campaign ?? null;
 
   return NextResponse.json({
     ok: true,

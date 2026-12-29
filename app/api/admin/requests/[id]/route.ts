@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminRequestAsync } from '@/lib/api-auth';
-import { updateProductRequestStatusAsync } from '@/lib/store-async';
+import { requireAdminRequest } from '@/lib/api-auth';
+import { updateProductRequestStatus } from '@/lib/server-store';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -11,7 +11,7 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireAdminRequestAsync(req);
+  const auth = requireAdminRequest(req);
   if (!auth.ok) return auth.response;
 
   const { id } = await params;
@@ -37,7 +37,7 @@ export async function PATCH(
     );
   }
 
-  const result = await updateProductRequestStatusAsync(id, {
+  const result = updateProductRequestStatus(id, {
     status,
     adminNote: typeof body?.adminNote === 'string' ? body.adminNote : undefined,
     publicNote: typeof body?.publicNote === 'string' ? body.publicNote : undefined,

@@ -1,23 +1,20 @@
-# LarisData
+<div align="center">
+<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
+</div>
 
-Riset TikTok Affiliate dengan dashboard Admin. Next.js 15, React 19, TypeScript, Tailwind 4.
+# Run and deploy your AI Studio app
 
-## Menjalankan
+This contains everything you need to run your app locally.
 
-```bash
-npm install
-cp .env.example .env.local   # isi ADMIN_SECRET_KEY dan SESSION_SIGNING_SECRET (min. 32 karakter)
-npm run dev
-```
+View your app in AI Studio: https://ai.studio/apps/7b9b7d03-97e5-484e-a059-4feff0a03030
 
-Buka http://localhost:3000.
+## Run Locally
 
-Database tidak wajib: tanpa `DATABASE_URL`, data disimpan di `.data/`.
-Isi `DATABASE_URL` untuk memakai PostgreSQL (`db/`).
+**Prerequisites:**  Node.js
 
-**Mode produksi (`npm start`)** wajib punya `DATABASE_URL`. Untuk mencoba produksi di komputer
-tanpa database, isi `KATALIS_ALLOW_JSON_IN_PROD=true`. Jangan dipakai di hosting yang menghapus file.
 
-## Perintah
-
-`npm run typecheck`, `npm test`, `npm run build`, `npm start`.
+1. Install dependencies:
+   `npm install`
+2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+3. Run the app:
+   `npm run dev`

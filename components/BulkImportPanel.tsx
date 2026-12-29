@@ -508,7 +508,7 @@ export function BulkImportPanel({
                     <span
                       className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-mono ${
                         isCurrent
-                          ? 'bg-promo text-on-promo'
+                          ? 'bg-promo text-on-primary'
                           : 'bg-surface-hover text-on-surface-muted'
                       }`}
                     >
@@ -740,7 +740,7 @@ export function BulkImportPanel({
             type="button"
             disabled={loadingPreview}
             onClick={() => void runPreview()}
-            className="inline-flex items-center gap-2 rounded-lg bg-promo px-4 py-2 text-xs font-semibold text-on-promo hover:opacity-90 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-lg bg-promo px-4 py-2 text-xs font-semibold text-on-primary hover:bg-promo disabled:opacity-60"
           >
             {loadingPreview ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -890,7 +890,7 @@ export function BulkImportPanel({
                       'Kategori batch diperbarui.'
                     )
                   }
-                  className="rounded-lg bg-promo px-3 py-1.5 text-[11px] font-semibold text-on-promo hover:opacity-90 disabled:opacity-50"
+                  className="rounded-lg bg-promo px-3 py-1.5 text-[11px] font-semibold text-on-primary hover:bg-promo disabled:opacity-50"
                 >
                   Terapkan ke Batch
                 </button>
@@ -1077,7 +1077,7 @@ export function BulkImportPanel({
                   }}
                   className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
                     filterStatus === tab.id
-                      ? 'bg-promo text-on-promo'
+                      ? 'bg-promo text-on-primary'
                       : 'bg-surface text-on-surface-muted hover:text-on-canvas border border-border-subtle'
                   }`}
                 >

@@ -1,15 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdminRequestAsync } from '@/lib/api-auth';
-import { getStoreState } from '@/lib/server-store';
+import { requireAdminRequest } from '@/lib/api-auth';
 import {
-  enrichOEmbedThumbnailAsync,
-  enrichPendingThumbnailsAsync,
-  enrichProductThumbnailFromUrlAsync,
-  enrichThumbnailFromUrlAsync,
-  ensurePgHydrated,
-  updateProductThumbnailAsync,
-  updateVideoThumbnailAsync,
-} from '@/lib/store-async';
+  enrichOEmbedThumbnail,
+  enrichPendingThumbnails,
+  enrichProductThumbnailFromUrl,
+  enrichThumbnailFromUrl,
+  getStoreState,
+  updateProductThumbnail,
+  updateVideoThumbnail,
+} from '@/lib/server-store';
 import {
   extractVideoIdFromFilename,
   fetchAndStoreThumbnail,
@@ -26,10 +25,9 @@ function jsonError(error: string, status = 400) {
 }
 
 export async function GET(req: NextRequest) {
-  const auth = await requireAdminRequestAsync(req);
+  const auth = requireAdminRequest(req);
   if (!auth.ok) return auth.response;
 
-  await ensurePgHydrated();
   const { searchParams } = new URL(req.url);
   const filter = searchParams.get('filter') ?? 'all';
   const state = getStoreState();
@@ -92,9 +90,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await requireAdminRequestAsync(req);
+  const auth = requireAdminRequest(req);
   if (!auth.ok) return auth.response;
-  await ensurePgHydrated();
 
   const contentType = req.headers.get('content-type') ?? '';
   try {
@@ -102,7 +99,7 @@ export async function POST(req: NextRequest) {
       const form = await req.formData();
       const action = String(form.get('action') ?? 'upload');
       if (action === 'retry') {
-        const result = await enrichPendingThumbnailsAsync({ limit: 24 });
+        const result = await enrichPendingThumbnails({ limit: 24 });
         return NextResponse.json(
           { ...result, ok: true, warning: getThumbnailStorageWarning() },
           { headers: NO_STORE }
@@ -118,7 +115,7 @@ export async function POST(req: NextRequest) {
       if (remoteUrl) {
         const targetId = videoId || extractVideoIdFromFilename(remoteUrl);
         if (!targetId) return jsonError('videoId wajib diisi untuk sumber URL.');
-        const ok = await enrichThumbnailFromUrlAsync(targetId, remoteUrl, 'url');
+        const ok = await enrichThumbnailFromUrl(targetId, remoteUrl, 'url');
         return NextResponse.json(
           { ok, videoId: targetId, warning: getThumbnailStorageWarning() },
           { headers: NO_STORE }
@@ -127,7 +124,7 @@ export async function POST(req: NextRequest) {
 
       if (action === 'oembed') {
         if (!videoId) return jsonError('videoId wajib diisi.');
-        const ok = await enrichOEmbedThumbnailAsync(videoId);
+        const ok = await enrichOEmbedThumbnail(videoId);
         return NextResponse.json(
           { ok, videoId, warning: getThumbnailStorageWarning() },
           { headers: NO_STORE }
@@ -148,7 +145,7 @@ export async function POST(req: NextRequest) {
             throw new Error('Ukuran file melebihi 5 MB.');
           }
           const stored = await fetchAndStoreThumbnailFromBuffer(buffer);
-          await updateVideoThumbnailAsync(targetId, {
+          updateVideoThumbnail(targetId, {
             key: stored.key,
             status: 'ok',
             source: 'upload',
@@ -172,7 +169,7 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as Record<string, unknown>;
     const action = String(body.action ?? '');
     if (action === 'retry') {
-      const result = await enrichPendingThumbnailsAsync({ limit: 24 });
+      const result = await enrichPendingThumbnails({ limit: 24 });
       return NextResponse.json(
         { ...result, ok: true, warning: getThumbnailStorageWarning() },
         { headers: NO_STORE }
@@ -181,7 +178,7 @@ export async function POST(req: NextRequest) {
     if (action === 'oembed') {
       const videoId = String(body.videoId ?? '').trim();
       if (!videoId) return jsonError('videoId wajib diisi.');
-      const ok = await enrichOEmbedThumbnailAsync(videoId);
+      const ok = await enrichOEmbedThumbnail(videoId);
       return NextResponse.json({ ok, videoId }, { headers: NO_STORE });
     }
     if (action === 'replace' || action === 'url') {
@@ -192,10 +189,10 @@ export async function POST(req: NextRequest) {
         return jsonError('videoId/productId dan url wajib diisi.');
       }
       if (productId) {
-        const ok = await enrichProductThumbnailFromUrlAsync(productId, url);
+        const ok = await enrichProductThumbnailFromUrl(productId, url);
         return NextResponse.json({ ok, productId }, { headers: NO_STORE });
       }
-      const ok = await enrichThumbnailFromUrlAsync(videoId, url, 'url');
+      const ok = await enrichThumbnailFromUrl(videoId, url, 'url');
       return NextResponse.json({ ok, videoId }, { headers: NO_STORE });
     }
     return jsonError('Aksi thumbnail tidak dikenal.');
@@ -213,7 +210,7 @@ async function fetchAndStoreThumbnailFromBuffer(buffer: Buffer) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const auth = await requireAdminRequestAsync(req);
+  const auth = requireAdminRequest(req);
   if (!auth.ok) return auth.response;
   let body: Record<string, unknown> | null = null;
   try {
@@ -224,11 +221,11 @@ export async function DELETE(req: NextRequest) {
   const videoId = String(body?.videoId ?? '').trim();
   const productId = String(body?.productId ?? '').trim();
   if (videoId) {
-    await updateVideoThumbnailAsync(videoId, { status: 'missing' });
+    updateVideoThumbnail(videoId, { status: 'missing' });
     return NextResponse.json({ ok: true }, { headers: NO_STORE });
   }
   if (productId) {
-    await updateProductThumbnailAsync(productId, { status: 'missing' });
+    updateProductThumbnail(productId, { status: 'missing' });
     return NextResponse.json({ ok: true }, { headers: NO_STORE });
   }
   return jsonError('videoId atau productId wajib diisi.');

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { afterEach, describe, it } from 'node:test';
 import { zipSync, strToU8 } from 'fflate';
 import { inspectZipSafety, parseImportInput } from './import-parser';
@@ -475,7 +476,7 @@ describe('Unified Bulk Import Engine, Security & Transactionality', () => {
     );
   });
 
-  it('auto-categorizes correctly, handles 1,000 rows under 2s, and runs migration CLI dry-run', async () => {
+  it('matches TS/Python auto-categorization parity, handles 1,000 rows under 2s, and runs migration CLI dry-run', async () => {
     const { dir, storePath } = createTempStore();
     cleanupDirs.push(dir);
 
@@ -491,6 +492,30 @@ describe('Unified Bulk Import Engine, Security & Transactionality', () => {
       const tsCat = autoCategorizeStrict(s.text);
       assert.equal(tsCat.category, s.expected);
     }
+
+    // Verify Python agrees on the exact same sample list
+    const pyOut = execFileSync(
+      'python3',
+      [path.resolve(process.cwd(), 'scripts', 'sync_validator.py'), 'products'],
+      {
+        input: JSON.stringify(
+          samples.map((s, idx) => ({
+            id: `179800000000${idx}`,
+            name: s.text,
+          }))
+        ),
+        encoding: 'utf8',
+      }
+    );
+    const pyParsed = JSON.parse(pyOut) as {
+      ok: boolean;
+      items: { category: string }[];
+    };
+    assert.equal(pyParsed.ok, true);
+    assert.deepEqual(
+      pyParsed.items.map((x) => x.category),
+      samples.map((s) => s.expected)
+    );
 
     // 1,000-row parse + staging performance check
     const lines = ['section,product_id,name,price,category'];

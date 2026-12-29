@@ -106,7 +106,7 @@ function SimpleSvgChart({
             cx={c.x}
             cy={c.y}
             r="3"
-            fill="var(--ld-canvas)"
+            fill="#18181A"
             stroke={color}
             strokeWidth="2"
           />
@@ -440,6 +440,20 @@ export function ProductViewPage() {
                   <span>{isFetchingLive ? 'Mengambil Data Live...' : 'Analisis Produk'}</span>
                 </button>
               </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-on-surface-muted">
+                <span>Contoh nyata:</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLookupMode('url');
+                    setLookupInput('https://shop-id.tokopedia.com/pdp/1738843871477400700');
+                    resetLookupState();
+                  }}
+                  className="text-promo hover:underline font-mono text-[13px]"
+                >
+                  shop-id.tokopedia.com/pdp/1738843871477400700
+                </button>
+              </div>
               {isFetchingLive && (
                 <div
                   role="status"
@@ -491,7 +505,6 @@ export function ProductViewPage() {
                   type="button"
                   disabled={isFetchingLive}
                   onClick={() => {
-                    setLookupMode('url');
                     setLookupInput('https://shop-id.tokopedia.com/pdp/1738843871477400700');
                     void fetchLiveProduct('https://shop-id.tokopedia.com/pdp/1738843871477400700');
                   }}
@@ -517,10 +530,10 @@ export function ProductViewPage() {
 
           {/* Below Form: Recently Viewed, Recent Searches, Suggested Trending */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            {/* Produk yang Baru Dilihat */}
+            {/* Recently Viewed Products */}
             <section className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3">
               <h2 className="text-sm font-semibold text-on-canvas">
-                Produk Baru Dilihat
+                Recently Viewed Products
               </h2>
               <div className="space-y-2">
                 {recentlyViewedRecords.map((rec) => {
@@ -544,7 +557,7 @@ export function ProductViewPage() {
                           {rec.product_id}
                         </p>
                       </div>
-                      <span className="text-[12px] font-medium text-promo shrink-0">Buka</span>
+                      <span className="text-[12px] font-medium text-promo shrink-0">Open</span>
                     </button>
                   );
                 })}
@@ -564,21 +577,21 @@ export function ProductViewPage() {
                           {p.id} · {formatIDR(p.price)}
                         </p>
                       </div>
-                      <span className="text-[12px] font-medium text-promo shrink-0">Buka</span>
+                      <span className="text-[12px] font-medium text-promo shrink-0">Open</span>
                     </button>
                   ))}
               </div>
             </section>
 
-            {/* Riwayat Pencarian Produk */}
+            {/* Recent Product Searches */}
             <section className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3">
               <h2 className="text-sm font-semibold text-on-canvas">
-                Pencarian Produk Terbaru
+                Recent Product Searches
               </h2>
               <div className="space-y-2">
                 {recentProductSearches.length === 0 ? (
                   <p className="text-xs text-on-surface-muted/80 py-4">
-                    Belum ada riwayat pencarian produk.
+                    No recent product searches recorded.
                   </p>
                 ) : (
                   recentProductSearches.map((entry) => {
@@ -595,11 +608,11 @@ export function ProductViewPage() {
                             {entry.title}
                           </p>
                           <p className="text-[11px] font-mono text-on-surface-muted/80">
-                            {entry.productId ?? 'Kueri'} · {entry.timestamp.slice(0, 10)}
+                            {entry.productId ?? 'Query'} · {entry.timestamp.slice(0, 10)}
                           </p>
                         </div>
                         <span className="text-[11px] font-medium text-promo shrink-0">
-                          Buka
+                          Open
                         </span>
                       </button>
                     );
@@ -608,10 +621,10 @@ export function ProductViewPage() {
               </div>
             </section>
 
-            {/* Rekomendasi Produk Trending */}
+            {/* Suggested Trending Products */}
             <section className="rounded-xl border border-border-subtle bg-surface p-4 space-y-3">
               <h2 className="text-sm font-semibold text-on-canvas">
-                Rekomendasi Produk Trending
+                Suggested Trending Products
               </h2>
               <div className="space-y-2">
                 {products.slice(2, 5).map((p) => (
@@ -841,7 +854,7 @@ export function ProductViewPage() {
                   <Bookmark
                     className={`h-3.5 w-3.5 ${saved ? 'fill-promo' : ''}`}
                   />
-                  <span>{saved ? 'Tersimpan' : 'Simpan Produk'}</span>
+                  <span>{saved ? 'Saved' : 'Simpan Produk'}</span>
                 </button>
               </div>
             </div>
@@ -854,15 +867,15 @@ export function ProductViewPage() {
           >
             {[
               {
-                label: 'Tayangan Produk',
+                label: 'Product Views',
                 value: formatCompactNumber(selectedProduct.views),
               },
               {
-                label: 'Unit Terjual',
+                label: 'Units Sold',
                 value: formatCompactNumber(selectedProduct.unitsSold),
               },
               {
-                label: 'Estimasi GMV',
+                label: 'Estimated GMV',
                 value: formatCompactIDR(selectedProduct.estimatedGmv),
                 color: 'text-promo',
               },
@@ -877,7 +890,7 @@ export function ProductViewPage() {
                     : 'text-error',
               },
               {
-                label: 'Rasio Konversi',
+                label: 'Conversion Rate',
                 value:
                   selectedProduct.conversionRate !== null
                     ? `${selectedProduct.conversionRate.toFixed(1)}%`
@@ -920,10 +933,10 @@ export function ProductViewPage() {
                   id: 'related-videos',
                   label: `Video Terkait (${relatedVideos.length})`,
                 },
-                { id: 'product-keywords', label: 'Keyword Produk' },
-                { id: 'sales-analytics', label: 'Analitik Penjualan' },
+                { id: 'product-keywords', label: 'Product Keywords' },
+                { id: 'sales-analytics', label: 'Sales Analytics' },
                 { id: 'affiliate-creators', label: 'Kreator Affiliate' },
-                { id: 'similar-products', label: 'Produk Serupa' },
+                { id: 'similar-products', label: 'Similar Products' },
               ] as const
             ).map((tab) => {
               const active = activeTab === tab.id;
@@ -950,10 +963,11 @@ export function ProductViewPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-semibold text-on-canvas">
-                    Ringkasan Performa Historis
+                    Historical Performance Ringkasan
                   </h3>
                   <p className="text-xs text-on-surface-muted">
-                    Snapshot tren katalog untuk tayangan, unit terjual, GMV, dan harga.
+                    Illustrative catalog trend snapshots across views, units sold,
+                    GMV, and price.
                   </p>
                 </div>
 
@@ -981,37 +995,38 @@ export function ProductViewPage() {
                 <div className="flex flex-col items-center justify-center rounded-xl border border-border-subtle bg-canvas px-6 py-12 text-center">
                   <AlertCircle className="h-8 w-8 text-on-surface-muted/80 mb-2.5" />
                   <h4 className="text-sm font-semibold text-on-canvas">
-                    Data grafik historis belum tersedia
+                    Historical chart data is unavailable
                   </h4>
                   <p className="mt-1 max-w-md text-xs text-on-surface-muted">
-                    Produk ini ditambahkan secara manual dengan metrik terbatas. Riwayat tayangan, penjualan, dan harga belum tercatat.
+                    This product was manually entered with limited metrics. Detailed
+                    views, sales, and price history series have not been recorded yet.
                   </p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <SimpleSvgChart
-                    title="Tayangan Produk"
+                    title="Product Views Over Time"
                     labels={slicedHistory.labels}
                     values={slicedHistory.views}
                     color="#60A5FA"
                     formatValue={(v) => formatCompactNumber(v)}
                   />
                   <SimpleSvgChart
-                    title="Performa Penjualan (Unit)"
+                    title="Sales Performance (Units)"
                     labels={slicedHistory.labels}
                     values={slicedHistory.sales}
                     color="#F4A261"
                     formatValue={(v) => formatCompactNumber(v)}
                   />
                   <SimpleSvgChart
-                    title="Performa GMV (IDR)"
+                    title="GMV Performance (IDR)"
                     labels={slicedHistory.labels}
                     values={slicedHistory.gmv}
                     color="#4ADE80"
                     formatValue={(v) => formatCompactIDR(v)}
                   />
                   <SimpleSvgChart
-                    title="Riwayat Harga (IDR)"
+                    title="Price History (IDR)"
                     labels={slicedHistory.labels}
                     values={slicedHistory.price}
                     color="#A3A09A"
@@ -1027,11 +1042,11 @@ export function ProductViewPage() {
               {relatedVideos.length === 0 ? (
                 <div className="rounded-xl border border-border-subtle bg-surface p-12 text-center">
                   <p className="text-sm font-semibold text-on-canvas">
-                    Belum ada video terkait
+                    No related videos available
                   </p>
                   <p className="mt-1 text-xs text-on-surface-muted">
-                    Belum ada video yang tertaut ke Product ID{' '}
-                    {selectedProduct.id}.
+                    No shoppable videos are linked to Product ID{' '}
+                    {selectedProduct.id} yet.
                   </p>
                 </div>
               ) : (
@@ -1049,10 +1064,10 @@ export function ProductViewPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-sm font-semibold text-on-canvas">
-                    Pratinjau Keyword Produk Teratas
+                    Top Product Keywords Preview
                   </h3>
                   <p className="text-xs text-on-surface-muted">
-                    Estimasi volume pencarian dan peluang gap keyword untuk{' '}
+                    Estimated search demand and keyword gap opportunities for{' '}
                     {selectedProduct.name}
                   </p>
                 </div>
@@ -1064,7 +1079,7 @@ export function ProductViewPage() {
                   className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-on-primary hover:opacity-90 transition-colors"
                 >
                   <BarChart3 className="h-3.5 w-3.5" />
-                  <span>Lihat Analisis Keyword Lengkap</span>
+                  <span>View Full Keyword Analysis</span>
                 </button>
               </div>
 
@@ -1073,9 +1088,9 @@ export function ProductViewPage() {
                   <thead>
                     <tr className="border-b border-border-subtle text-[11px] text-on-surface-muted/80">
                       <th className="py-2.5 pr-3">Keyword</th>
-                      <th className="py-2.5 px-3 text-right">Est. Volume Pencarian</th>
-                      <th className="py-2.5 px-3">Kompetisi</th>
-                      <th className="py-2.5 pl-3 text-right">Gap Keyword</th>
+                      <th className="py-2.5 px-3 text-right">Est. Search Volume</th>
+                      <th className="py-2.5 px-3">Competition</th>
+                      <th className="py-2.5 pl-3 text-right">Keyword Gap</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border-subtle tabular-nums">
@@ -1086,7 +1101,7 @@ export function ProductViewPage() {
                         </td>
                         <td className="py-2.5 px-3 text-right text-on-canvas">
                           {kw.estimatedVolume !== null
-                            ? kw.estimatedVolume.toLocaleString('id-ID')
+                            ? kw.estimatedVolume.toLocaleString('en-US')
                             : '—'}
                         </td>
                         <td className="py-2.5 px-3 text-on-surface-muted">
@@ -1106,15 +1121,15 @@ export function ProductViewPage() {
           {activeTab === 'sales-analytics' && (
             <section className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4">
               <h3 className="text-sm font-semibold text-on-canvas">
-                Rincian Penjualan &amp; Pendapatan
+                Sales & Revenue Breakdown
               </h3>
               {!slicedHistory ? (
                 <div className="rounded-xl border border-border-subtle bg-canvas p-10 text-center">
                   <p className="text-sm font-semibold text-on-canvas">
-                    Analitik penjualan belum tersedia
+                    Sales analytics unavailable
                   </p>
                   <p className="mt-1 text-xs text-on-surface-muted">
-                    Rincian penjualan harian belum tersedia untuk entri katalog ini.
+                    Daily sales breakdown is not available for this catalog entry.
                   </p>
                 </div>
               ) : (
@@ -1122,11 +1137,11 @@ export function ProductViewPage() {
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="border-b border-border-subtle text-[11px] text-on-surface-muted/80">
-                        <th className="py-2.5 pr-3">Tanggal</th>
-                        <th className="py-2.5 px-3 text-right">Tayangan</th>
-                        <th className="py-2.5 px-3 text-right">Unit Terjual</th>
+                        <th className="py-2.5 pr-3">Date</th>
+                        <th className="py-2.5 px-3 text-right">Views</th>
+                        <th className="py-2.5 px-3 text-right">Units Sold</th>
                         <th className="py-2.5 px-3 text-right">Est. GMV</th>
-                        <th className="py-2.5 pl-3 text-right">Harga</th>
+                        <th className="py-2.5 pl-3 text-right">Price</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border-subtle tabular-nums">
@@ -1136,10 +1151,10 @@ export function ProductViewPage() {
                             {label}
                           </td>
                           <td className="py-2.5 px-3 text-right text-on-canvas">
-                            {slicedHistory.views[idx].toLocaleString('id-ID')}
+                            {slicedHistory.views[idx].toLocaleString('en-US')}
                           </td>
                           <td className="py-2.5 px-3 text-right text-on-canvas">
-                            {slicedHistory.sales[idx].toLocaleString('id-ID')}
+                            {slicedHistory.sales[idx].toLocaleString('en-US')}
                           </td>
                           <td className="py-2.5 px-3 text-right text-promo">
                             {formatIDR(slicedHistory.gmv[idx])}
@@ -1164,10 +1179,10 @@ export function ProductViewPage() {
               {selectedProduct.creators.length === 0 ? (
                 <div className="rounded-xl border border-border-subtle bg-canvas p-10 text-center">
                   <p className="text-sm font-semibold text-on-canvas">
-                    Belum ada catatan kreator affiliate
+                    No affiliate creator records yet
                   </p>
                   <p className="mt-1 text-xs text-on-surface-muted">
-                    Data performa kreator belum tersedia untuk produk ini.
+                    Kreator performance data is unavailable for this product.
                   </p>
                 </div>
               ) : (
@@ -1177,9 +1192,9 @@ export function ProductViewPage() {
                       <tr className="border-b border-border-subtle text-[11px] text-on-surface-muted/80">
                         <th className="py-2.5 pr-3">Kreator</th>
                         <th className="py-2.5 px-3 text-right">Pengikut</th>
-                        <th className="py-2.5 px-3 text-right">Video</th>
-                        <th className="py-2.5 px-3 text-right">Unit Terjual</th>
-                        <th className="py-2.5 pl-3 text-right">Estimasi GMV</th>
+                        <th className="py-2.5 px-3 text-right">Videos</th>
+                        <th className="py-2.5 px-3 text-right">Units Sold</th>
+                        <th className="py-2.5 pl-3 text-right">Estimated GMV</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border-subtle tabular-nums">
@@ -1198,7 +1213,7 @@ export function ProductViewPage() {
                             {c.videosCount}
                           </td>
                           <td className="py-2.5 px-3 text-right text-on-canvas">
-                            {c.unitsSold.toLocaleString('id-ID')}
+                            {c.unitsSold.toLocaleString('en-US')}
                           </td>
                           <td className="py-2.5 pl-3 text-right font-semibold text-promo">
                             {formatIDR(c.estimatedGmv)}
@@ -1217,7 +1232,7 @@ export function ProductViewPage() {
               {similarProducts.length === 0 ? (
                 <div className="rounded-xl border border-border-subtle bg-surface p-10 text-center">
                   <p className="text-sm font-semibold text-on-canvas">
-                    Belum ada produk serupa di {selectedProduct.category}
+                    No similar products in {selectedProduct.category}
                   </p>
                 </div>
               ) : (

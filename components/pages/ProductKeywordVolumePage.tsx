@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Bookmark, Copy, Hash, Search, TrendingUp } from 'lucide-react';
+import { Copy, Hash, Search, TrendingUp } from 'lucide-react';
 import { useWorkspace } from '../WorkspaceProvider';
 import { StudioVisual } from '../StudioVisual';
 import {
@@ -15,7 +15,7 @@ import type { KeywordCompetition, KeywordItem, ProductItem } from '@/lib/types';
 
 type IntentTab = 'all' | 'buyer' | 'produk' | 'edukasi';
 
-const BUYER_WORDS = ['beli', 'harga', 'jual', 'promo', 'diskon', 'murah', 'cod', 'checkout', 'order', 'grosir', 'shop'];
+const BUYER_WORDS = ['beli', 'harga', 'jual', 'promo', 'diskon', 'murah', 'cod', 'checkout', 'order', ' Grosir '.trim(), 'shop'];
 const EDU_WORDS = ['cara', 'tutorial', 'review', 'tips', 'rekomendasi', 'manfaat', 'kegunaan', 'perbedaan', 'buat', 'ide'];
 
 function detectIntent(keyword: string): IntentTab {
@@ -238,7 +238,7 @@ export function ProductKeywordVolumePage() {
           />
           <button
             type="submit"
-            className="h-11 px-5 rounded-lg bg-promo text-on-promo text-[13px] font-semibold hover:opacity-90 shrink-0"
+            className="h-11 px-5 rounded-lg bg-promo text-on-primary text-[13px] font-semibold hover:opacity-90 shrink-0"
           >
             Analisis Keyword
           </button>
@@ -481,7 +481,15 @@ export function ProductKeywordVolumePage() {
                                   : 'bg-surface border-border-subtle text-on-surface-muted hover:text-on-surface'
                               }`}
                             >
-                              <Bookmark className={`w-3.5 h-3.5 ${kwSaved ? 'fill-current' : ''}`} aria-hidden="true" />
+                              <svg
+                                className="w-3.5 h-3.5"
+                                viewBox="0 0 24 24"
+                                fill={kwSaved ? 'currentColor' : 'none'}
+                                stroke="currentColor"
+                                strokeWidth="2"
+                              >
+                                <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+                              </svg>
                             </button>
                           </div>
                         </td>
